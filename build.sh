@@ -25,6 +25,17 @@ PY
       python3 -I src/dock.py "$TMP/in.svg" "$TMP/out.svg" "$BAR_OPACITY"
       gzip -9 -c "$TMP/out.svg" > "$OUT/${sub}widgets/panel-background.svgz"
     done
+    # popups (calendar, tray, notifications, OSD) and tooltips: rounded slate glass like the dock
+    for f in dialogs/background widgets/tooltip; do
+      for sub in "" translucent/ solid/; do
+        [[ -f "$SRC/$sub$f.svgz" ]] || continue
+        op=1; [[ $sub == translucent/ ]] && op=$DIALOG_OPACITY
+        r=$DIALOG_RADIUS; [[ $f == widgets/tooltip ]] && r=$TOOLTIP_RADIUS
+        zcat "$SRC/$sub$f.svgz" > "$TMP/p.svg"
+        python3 -I src/popups.py "$TMP/p.svg" "$TMP/p2.svg" "$op" "$r" 6
+        gzip -9 -c "$TMP/p2.svg" > "$OUT/$sub$f.svgz"
+      done
+    done
     zcat "$SRC/widgets/tasks.svgz" > "$TMP/t.svg"
     python3 -I src/tasks.py "$TMP/t.svg" "$TMP/t2.svg"
     gzip -9 -c "$TMP/t2.svg" > "$OUT/widgets/tasks.svgz"
