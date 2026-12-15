@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Alan"
+            }
+        ],
+        "Category": "",
+        "Description": "Alan-OS with tinted slate-blue light surfaces",
+        "Id": "org.alanos.light.desktop",
+        "License": "GPL-2.0+",
+        "Name": "Alan-OS Light",
+        "Version": "1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}

@@ -1,0 +1,63 @@
+// Alan-OS layout: a menu bar on every screen, a floating dock on the primary screen.
+// Applied when "Desktop and window layout" is ticked while choosing the Global Theme.
+var LOGO = "/usr/share/icons/cachyos.svg";
+var DOCK_APPS = [   // apps that aren't installed are simply left out of the dock
+    "applications:org.kde.dolphin.desktop", "applications:firefox.desktop",
+    "applications:org.kde.konsole.desktop", "applications:org.kde.discover.desktop",
+    "applications:systemsettings.desktop"
+];
+// Widgets bundled in widgets/ are installed by install.sh, so always use them.
+var BUNDLED = ["org.alanos.menu", "org.kde.windowtitle", "adhe.launchpadPlasma", "zayron.simple.separator", "Plasma.Flex.Hub"];
+function has(plugin) { return BUNDLED.indexOf(plugin) >= 0 || knownWidgetTypes.indexOf(plugin) >= 0; }
+function set(w, group, values) {
+    w.currentConfigGroup = [group];
+    for (var k in values) w.writeConfig(k, values[k]);
+}
+
+panels().forEach(function (p) { p.remove(); });
+
+for (var s = 0; s < screenCount; s++) {
+    var bar = new Panel("org.kde.panel");
+    bar.screen = s;
+    bar.location = "top";
+    bar.height = 30;
+    bar.hiding = "none";
+    bar.floating = false;
+    bar.lengthMode = "fill";
+    bar.opacity = "translucent";
+
+    bar.addWidget("org.alanos.menu");   // CachyOS logo + Apple-style system menu
+    if (has("org.kde.windowtitle")) {
+        var t = bar.addWidget("org.kde.windowtitle");
+        set(t, "Appearance", { txt: "%a", txtSameFound: "%a", altTxt: "Desktop", isBold: true,
+                               noIcon: true, activityIcon: false, fontSize: 11, lengthKind: 0,
+                               firstSpace: 6, lastSpace: 8 });
+        set(t, "Behavior", { filterByScreen: true });
+    }
+    bar.addWidget("org.kde.plasma.appmenu");
+    bar.addWidget("org.kde.plasma.panelspacer");
+    if (s == 0) {
+        bar.addWidget("org.kde.plasma.systemtray");
+        if (has("Plasma.Flex.Hub")) bar.addWidget("Plasma.Flex.Hub");
+    }
+    set(bar.addWidget("org.kde.plasma.digitalclock"), "Appearance",
+        { showDate: true, dateDisplayFormat: "BesideTime", dateFormat: "custom", customDateFormat: "ddd MMM d" });
+}
+
+var dock = new Panel("org.kde.panel");
+dock.screen = 0;
+dock.location = "bottom";
+dock.height = 62;
+dock.floating = true;
+dock.alignment = "center";
+dock.lengthMode = "fit";
+dock.hiding = "dodgewindows";
+dock.opacity = "translucent";
+if (has("adhe.launchpadPlasma"))
+    set(dock.addWidget("adhe.launchpadPlasma"), "General", { icon: "view-app-grid-symbolic" });
+var sep = has("zayron.simple.separator") ? "zayron.simple.separator" : "org.kde.plasma.marginsseparator";
+dock.addWidget(sep);
+set(dock.addWidget("org.kde.plasma.icontasks"), "General",
+    { launchers: DOCK_APPS.join(","), iconSpacing: 0, maxStripes: 1, indicateAudioStreams: false });
+dock.addWidget(sep);
+dock.addWidget("org.kde.plasma.trash");

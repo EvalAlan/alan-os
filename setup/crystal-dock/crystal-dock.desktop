@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Crystal Dock
+Comment=Alan-OS dock with magnification
+Exec=crystal-dock
+Icon=crystal-dock
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2

@@ -1,0 +1,21 @@
+--- a/contents/ui/main.qml	2026-12-14 21:22:58.420681116 -0500
++++ b/contents/ui/main.qml	2026-12-14 21:22:58.420737403 -0500
+@@ -9,7 +9,6 @@
+ import org.kde.kirigami          as Kirigami
+ import org.kde.activities        as Activities
+ import "../tools/Tools.js"       as Tools
+-import org.kde.plasma.private.appmenu 1.0 as AppMenuPrivate
+ 
+ PlasmoidItem {
+     id: root
+--- a/contents/ui/Title.qml	2026-12-14 21:22:58.420791847 -0500
++++ b/contents/ui/Title.qml	2026-12-14 21:22:58.420821012 -0500
+@@ -27,7 +27,7 @@
+         Layout.minimumHeight  : isVertical  ? width : parent.height
+         Layout.maximumWidth   : Layout.minimumWidth
+         Layout.maximumHeight  : Layout.minimumHeight
+-        visible               : cfg.visible
++        visible               : cfg.visible && !cfg.noIcon
+         property int thickness: isVertical ? parent.width : parent.height
+         Kirigami.Icon {
+             anchors {

@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [ { "Name": "Alan" } ],
+        "Category": "",
+        "Description": "Slate glass menu bars and dock, teal accent, macOS-style layout",
+        "Id": "org.alanos.desktop",
+        "License": "GPL-2.0+",
+        "Name": "Alan-OS",
+        "Version": "1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}

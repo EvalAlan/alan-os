@@ -1,0 +1,139 @@
+# Alan-OS
+
+![Alan-OS dark: System Settings and a terminal](docs/screenshots/02-windows.jpg)
+
+| Desktop | Search (Super+Space) | Light |
+|---|---|---|
+| ![Desktop](docs/screenshots/01-desktop.jpg) | ![Search](docs/screenshots/03-search.jpg) | ![Light variant](docs/screenshots/04-light.jpg) |
+
+
+A macOS-inspired look for KDE Plasma 6 on CachyOS: slate glass menu bars and dock,
+a teal accent from the CachyOS logo, dot indicators under running apps, and a menu bar
+on every screen. Light and dark variants, plus optional Omarchy-style and Mac-style shortcuts.
+
+Made for CachyOS (the menu uses the CachyOS logo and package tools) and should work on any
+Arch-based Plasma 6 install. Tested on Plasma 6.8 with Wayland.
+
+```sh
+git clone https://github.com/EvalAlan/alan-os.git && cd alan-os
+./install.sh --check    # see what's missing
+./install.sh --layout   # install, apply, and set up the menu bars + dock
+```
+
+## Install / re-apply
+
+```sh
+./install.sh            # build, install and apply; keeps your current panels
+./install.sh --layout   # also rebuild menu bars + dock from the theme layout (asks first)
+./install.sh --light    # use Alan-OS Light (tinted slate-blue light mode)
+./install.sh --check    # list missing packages
+```
+
+Afterwards **Alan-OS** also appears in System Settings → Colors & Themes → Global Theme.
+Log out and back in for fonts and shortcuts.
+
+## Change the look
+
+Edit `palette.env` (dark) or `palette-light.env` (light): bar colour, accent, dock radius, transparency. Then run `./install.sh` (or `./install.sh --light`). Both variants also appear as Global Themes, and Plasma's light/dark switching is pointed at them.
+
+## What's in it
+
+| Path | What |
+|---|---|
+| `palette.env` | colours and sizes |
+| `src/dock.py` | adds the dock (`south-*`) and menu bar (`north-*`) backgrounds to Breeze's panel SVG |
+| `src/tasks.py` | dock dots: grey running, dim minimised, accent focused, amber attention |
+| `src/colors.py` | Alan-OS colour scheme generated from Breeze Dark |
+| `build.sh` | generates `build/` (Plasma theme `AlanOS`, colour scheme `AlanOS`) from the system Breeze files |
+| `lookandfeel/org.alanos.desktop` | Global Theme: defaults + panel layout (`contents/layouts/…-layout.js`) |
+| `setup/kwin-and-desktop.sh` | blur, rounded corners, genie minimise, shake cursor, hot corner, centred windows, Inter, Spotlight search, macOS screenshot keys |
+| `widgets/` | bundled widgets: Alan-OS menu (one-colour CachyOS logo + Apple-style system menu), window title (patched for Plasma 6.8, see `windowtitle-plasma-6.8.patch`), Launchpad, separator, Flex Hub |
+
+## Undo
+
+```sh
+plasma-apply-colorscheme BreezeDark
+plasma-apply-desktoptheme default
+```
+
+## Shortcuts
+
+| Keys | Action |
+|---|---|
+| Meta+Space | search (KRunner) |
+| Meta+Shift+3 / 4 / 5 | screenshot: screen / area / Spectacle |
+| Meta+Print | screenshot window |
+| top-left corner | window overview |
+
+## Notes
+
+- Built from the installed Breeze theme, so `./install.sh` after a Plasma update picks up upstream fixes.
+- Bundled widgets are third-party (GPL); see Credits.
+
+## Dock with magnification (optional)
+
+Plasma's own dock can't zoom icons on hover, so Alan-OS can use Crystal Dock instead,
+styled to match (flat slate glass, teal dot for the active app, 48 → 84 px zoom):
+
+```sh
+paru -S crystal-dock-git        # the -bin build can't load CachyOS's Qt
+setup/crystal-dock.sh           # install config, swap out the Plasma dock, start at login (Plasma only)
+setup/crystal-dock.sh --undo    # back to the Plasma dock
+```
+
+Zoom size and colours: `setup/crystal-dock/appearance.conf` (`maximumIconSize`, `backgroundColor2D`).
+Pinned apps and screen: `launchers=` and `screen=` in `~/.config/crystal-dock/KDE/panel_1.conf` (the launchers
+value must stay in quotes). The script only writes that file the first time, so your pins are kept.
+
+## Omarchy-style shortcuts (optional)
+
+```sh
+setup/omarchy-keys.sh          # apply live, no logout needed (Super+/ shows the list)
+setup/omarchy-keys.sh undo     # restore the shortcuts you had before
+```
+
+Adapted to KDE: Super+Enter terminal, Super+Ctrl+F fullscreen, Super+1–4 desktops,
+Super+Alt+1–4 move window to desktop (Super+Shift+3/4 stay as screenshots), Super+arrows move focus,
+Super+Alt+arrows tile, Super+Shift+←/→ move window to another screen, Super+Shift+letters launch apps,
+Super+Ctrl+letters for system tools, Super+Shift+Space hides the menu bars, Super+Ctrl+I keeps the PC awake.
+The full table is in `setup/omarchy-keys/keys.py`.
+
+The launchers use the first installed app of each kind (terminal: Ghostty, kitty, Alacritty, WezTerm,
+foot, Konsole; browser: Firefox, Brave, Chromium, Chrome, Vivaldi, Zen; files: Dolphin, Nautilus, …).
+To choose your own apps or add launchers, create `~/.config/alanos/launchers.conf` and run the script again:
+
+```ini
+browser = brave --new-window                 # replace a built-in launcher's command
+notes = Meta+Shift+N | Notes | obsidian      # add a launcher: key | name | command
+emoji = none                                 # turn one off
+```
+
+## Mac-style Super shortcuts (optional)
+
+```sh
+setup/mac-keys.sh        # Super+C/V/X/A/Z/S/F/T/W/... act like Ctrl+ in apps (keyd)
+setup/mac-keys.sh undo
+```
+
+keyd turns Super+<key> into Ctrl+<key> for apps. In terminals (Ghostty, kitty, Alacritty, Konsole, WezTerm,
+foot) `app.conf` sends the terminal's own Ctrl+Shift shortcuts instead, so Super+C copies there and Ctrl+C
+still interrupts. Add other terminals in `~/.config/alanos/keyd-app.local.conf` (same format; class names
+are lower case with dots turned into dashes, `keyd-application-mapper -v` shows them). Log out and back in
+once after the first run so you're in the `keyd` group. Window keys that clashed
+moved to Super+Ctrl: fullscreen F, maximise M, keep-above O, overview S, clipboard history V; help is Super+/.
+keyd works below the desktop, so the mapping also applies in any other desktop session you use (without the
+terminal overrides).
+
+## Credits
+
+Bundled widgets, each under its own licence (see its `metadata.json`):
+
+- [Window Title](https://github.com/dhruv8sh/plasma6-window-title-applet) by Dhruvesh Surolia (GPL-2.0), patched for Plasma 6.8
+- Launchpad Plasma by Ademir (GPL-2.0+)
+- [Flex Hub](https://github.com/zayronxio/Plasma.Flex.Hub/) and [Simple Separator](https://store.kde.org/p/2137418) by zayronxio (GPL-3.0+)
+
+Inspired by macOS and [Omarchy](https://omarchy.org). Built from KDE's Breeze theme.
+
+## Licence
+
+GPL-3.0-or-later (see `LICENSE`).

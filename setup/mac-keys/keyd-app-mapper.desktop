@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=keyd application mapper
+Comment=Alan-OS: terminal-specific Super shortcuts
+Exec=keyd-application-mapper -d
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2

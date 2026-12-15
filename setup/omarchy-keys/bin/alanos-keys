@@ -1,0 +1,15 @@
+#!/bin/bash
+# Show the Alan-OS keyboard shortcuts (Super+/) in the first terminal found.
+f="$HOME/.local/share/alanos/keys.txt"
+for t in ghostty kitty alacritty wezterm foot konsole; do
+  command -v "$t" >/dev/null || continue
+  case $t in
+    ghostty)   exec ghostty --title="Alan-OS keys" -e less -R "$f" ;;
+    kitty)     exec kitty --title "Alan-OS keys" less -R "$f" ;;
+    alacritty) exec alacritty --title "Alan-OS keys" -e less -R "$f" ;;
+    wezterm)   exec wezterm start -- less -R "$f" ;;
+    foot)      exec foot --title "Alan-OS keys" less -R "$f" ;;
+    konsole)   exec konsole -e less -R "$f" ;;
+  esac
+done
+exec xdg-open "$f"

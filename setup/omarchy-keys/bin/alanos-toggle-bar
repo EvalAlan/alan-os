@@ -1,0 +1,6 @@
+#!/bin/bash
+# Show/hide the Alan-OS menu bars (Omarchy: Super+Shift+Space)
+qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript '
+var top = panels().filter(function(p){ return p.location == "top"; });
+var hide = top.length && top[0].hiding == "none";
+top.forEach(function(p){ p.hiding = hide ? "autohide" : "none"; });' >/dev/null

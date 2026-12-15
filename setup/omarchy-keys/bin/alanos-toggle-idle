@@ -1,0 +1,11 @@
+#!/bin/bash
+# Keep the PC awake until toggled off (Omarchy: Super+Ctrl+I)
+pidf="${XDG_RUNTIME_DIR:-/tmp}/alanos-idle.pid"
+if [[ -f $pidf ]] && kill -0 "$(cat "$pidf")" 2>/dev/null; then
+  kill "$(cat "$pidf")"; rm -f "$pidf"
+  notify-send -a Alan-OS -i system-suspend "Sleep allowed" "The PC can sleep and lock as normal."
+else
+  systemd-inhibit --what=idle:sleep --who=Alan-OS --why="Stay awake (Super+Ctrl+I)" sleep infinity &
+  echo $! > "$pidf"
+  notify-send -a Alan-OS -i caffeine "Staying awake" "Sleep and screen lock are paused. Super+Ctrl+I to undo."
+fi
