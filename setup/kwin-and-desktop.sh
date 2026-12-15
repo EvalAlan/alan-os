@@ -17,6 +17,7 @@ w kwinrc Plugins squashEnabled false
 w kdeglobals KDE AnimationDurationFactor 0.75
 w kwinrc Plugins scaleEnabled false
 w kwinrc Plugins alanos_dockzoomEnabled true
+w kwinrc Plugins fallapartEnabled false   # windows close with the same zoom-and-fade as they open
 w kwinrc Plugins shakecursorEnabled true
 w kwinrc Effect-overview BorderActivate 7               # top-left hot corner = overview
 w kwinrc Windows Placement Centered
