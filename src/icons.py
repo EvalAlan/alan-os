@@ -37,6 +37,37 @@ for f in sorted(os.listdir(SRC)):
     open(f"{dst}/{f}", "w").write(svg)
     n += 1
 
+# WhiteSur's start-here / distributor icons are the Apple logo: use your distro's logo instead
+# (~/.config/alanos/logo.svg|png, then LOGO= from /etc/os-release, then the KDE Plasma logo).
+import glob, shutil
+def distro_logo():
+    cfg = os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config"))
+    for ext in ("svg", "png"):
+        if os.path.exists(f"{cfg}/alanos/logo.{ext}"):
+            return f"{cfg}/alanos/logo.{ext}"
+    name = ""
+    if os.path.exists("/etc/os-release"):
+        for line in open("/etc/os-release"):
+            if line.startswith("LOGO="):
+                name = line.split("=", 1)[1].strip().strip('"')
+    for n in filter(None, (name, f"{name}-logo" if name else "", "distributor-logo")):
+        for pat in (f"/usr/share/icons/{n}.svg", f"/usr/share/pixmaps/{n}.svg",
+                    f"/usr/share/icons/hicolor/scalable/*/{n}.svg", f"/usr/share/pixmaps/{n}.png",
+                    f"/usr/share/icons/hicolor/256x256/*/{n}.png"):
+            hits = glob.glob(pat)
+            if hits:
+                return hits[0]
+    hits = sorted(glob.glob("/usr/share/icons/breeze*/places/*/start-here-kde-plasma.svg"))
+    return hits[-1] if hits else None
+
+logo = distro_logo()
+if logo:
+    ext = logo.rsplit(".", 1)[1]
+    for n in ("start-here", "start-here-kde", "start-here-kde-plasma", "distributor-logo",
+              "start-here-symbolic", "start-here-kde-symbolic", "start-here-kde-plasma-symbolic",
+              "distributor-logo-symbolic"):
+        shutil.copy(logo, f"{dst}/{n}.{ext}")
+
 open(f"{out}/index.theme", "w").write(f"""[Icon Theme]
 Name={name}
 Comment=WhiteSur icons with Alan-OS slate folders
