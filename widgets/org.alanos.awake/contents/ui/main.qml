@@ -39,7 +39,4 @@ PlasmoidItem {
         }
     }
     fullRepresentation: Item {}
-
-    // Keyboard shortcut (set in the widget's settings, Alan-OS uses Super+Ctrl+I) toggles too.
-    Plasmoid.onActivated: root.toggle()
 }
