@@ -37,7 +37,11 @@ for (var s = 0; s < screenCount; s++) {
     bar.addWidget("org.kde.plasma.panelspacer");
     if (s == 0) {
         bar.addWidget("org.kde.plasma.systemtray");
-        if (has("Plasma.Flex.Hub")) bar.addWidget("Plasma.Flex.Hub");
+        if (has("Plasma.Flex.Hub")) {   // Control Centre: its dark-mode switch flips between the Alan-OS variants
+            var hub = bar.addWidget("Plasma.Flex.Hub");
+            set(hub, "General", {darkTheme: "org.alanos.desktop", lightTheme: "org.alanos.light.desktop",
+                                 usePlasmaDesing: true, labelsToggles: true});
+        }
     }
     set(bar.addWidget("org.kde.plasma.digitalclock"), "Appearance",
         { showDate: true, dateDisplayFormat: "BesideTime", dateFormat: "custom", customDateFormat: "ddd MMM d" });

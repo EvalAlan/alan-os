@@ -38,6 +38,7 @@ Log out and back in for fonts and shortcuts.
 ## Change the look
 
 Edit `palette.env` (dark) or `palette-light.env` (light): bar colour, accent, dock radius, transparency.
+The Control Centre (Flex Hub) dark-mode switch flips between Alan-OS and Alan-OS Light.
 `TOP_BAR_OPACITY` sets how much each screen's wallpaper tints its menu bar (lower = more colour). Then run `./install.sh` (or `./install.sh --light`). Both variants also appear as Global Themes, and Plasma's light/dark switching is pointed at them.
 
 ## What's in it
@@ -49,6 +50,8 @@ Edit `palette.env` (dark) or `palette-light.env` (light): bar colour, accent, do
 | `src/tasks.py` | dock dots: grey running, dim minimised, accent focused, amber attention |
 | `src/colors.py` | Alan-OS colour scheme generated from Breeze Dark |
 | `src/terminals.py`, `setup/terminal-colors.sh` | matching colours for Ghostty, Konsole, kitty and Alacritty (Ghostty follows light/dark); `setup/terminal-colors.sh undo` |
+| `src/popups.py` | popups, notifications, volume/brightness OSDs and tooltips in rounded slate glass like the dock (`DIALOG_OPACITY`, `DIALOG_RADIUS`) |
+| `src/icons.py` | Alan-OS icon theme: WhiteSur's rounded icons with slate folders (needs `whitesur-icon-theme`; otherwise Breeze icons). The WhiteSur cursor is used when installed |
 | `src/aurorae.py` | window decoration: title bar in the window colour, soft shadow, red/amber/green buttons on the left |
 | `lookandfeel/*/contents/splash` | startup splash: logo on slate with a thin progress bar |
 | `effects/alanos_dockzoom` | KWin effect: apps grow out of the dock when they open, quick shrink-and-fade on close (replaces Scale) |
