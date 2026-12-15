@@ -35,7 +35,8 @@ Log out and back in for fonts and shortcuts.
 
 ## Change the look
 
-Edit `palette.env` (dark) or `palette-light.env` (light): bar colour, accent, dock radius, transparency. Then run `./install.sh` (or `./install.sh --light`). Both variants also appear as Global Themes, and Plasma's light/dark switching is pointed at them.
+Edit `palette.env` (dark) or `palette-light.env` (light): bar colour, accent, dock radius, transparency.
+`TOP_BAR_OPACITY` sets how much each screen's wallpaper tints its menu bar (lower = more colour). Then run `./install.sh` (or `./install.sh --light`). Both variants also appear as Global Themes, and Plasma's light/dark switching is pointed at them.
 
 ## What's in it
 
@@ -47,10 +48,11 @@ Edit `palette.env` (dark) or `palette-light.env` (light): bar colour, accent, do
 | `src/colors.py` | Alan-OS colour scheme generated from Breeze Dark |
 | `src/aurorae.py` | window decoration: title bar in the window colour, soft shadow, red/amber/green buttons on the left |
 | `lookandfeel/*/contents/splash` | startup splash: logo on slate with a thin progress bar |
+| `effects/alanos_dockzoom` | KWin effect: apps grow out of the dock when they open, quick shrink-and-fade on close (replaces Scale) |
 | `setup/lib.sh`, `setup/uninstall.sh` | every setting Alan-OS changes is remembered first, so uninstall can put it back |
 | `build.sh` | generates `build/` (Plasma theme `AlanOS`, colour scheme `AlanOS`) from the system Breeze files |
 | `lookandfeel/org.alanos.desktop` | Global Theme: defaults + panel layout (`contents/layouts/…-layout.js`) |
-| `setup/kwin-and-desktop.sh` | blur, rounded corners, genie minimise, shake cursor, hot corner, centred windows, Inter, Spotlight search, macOS screenshot keys |
+| `setup/kwin-and-desktop.sh` | animations 25% faster, blur, rounded corners, genie minimise, shake cursor, hot corner, centred windows, Inter, Spotlight search, macOS screenshot keys |
 | `widgets/` | bundled widgets: Alan-OS menu (one-colour CachyOS logo + Apple-style system menu), window title (patched for Plasma 6.8, see `windowtitle-plasma-6.8.patch`), Launchpad, separator, Flex Hub |
 
 ## Undo

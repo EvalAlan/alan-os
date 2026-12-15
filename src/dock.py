@@ -72,7 +72,9 @@ for n in names:
         s = s.replace(f'id="{p_}{n}"', f'id="old-{p_}{n}"')
 def nframe(prefix, x0, y0, mask):
     T, W2 = 4.0, 10.0
-    col = "#000000" if mask else FILL; op = 1 if mask else FOP
+    # Top bars are more see-through than the dock, so the blurred wallpaper tints each screen's bar.
+    top_op = min(FOP, float(E('TOP_BAR_OPACITY', str(FOP))))
+    col = "#000000" if mask else FILL; op = 1 if mask else top_op
     def r(id_, x, y, w, h, line=False):
         g = f'<g id="{id_}"><rect x="{x}" y="{y}" width="{w}" height="{h}" style="fill:{col};opacity:{op}"/>'
         if line and not mask:

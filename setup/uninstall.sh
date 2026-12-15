@@ -67,6 +67,10 @@ fi
 if [[ $(get ksplashrc KSplash Theme) == org.alanos* ]]; then
   set_ ksplashrc KSplash Theme org.kde.breeze.desktop
 fi
+if [[ $(get kwinrc Plugins alanos_dockzoomEnabled) == true ]]; then
+  run kwriteconfig6 --file kwinrc --group Plugins --key alanos_dockzoomEnabled --delete
+  run kwriteconfig6 --file kwinrc --group Plugins --key scaleEnabled --delete
+fi
 for k in DefaultLightLookAndFeel DefaultDarkLookAndFeel; do
   if [[ $(get kdeglobals KDE $k) == org.alanos* ]]; then
     run kwriteconfig6 --file kdeglobals --group KDE --key $k --delete
@@ -78,7 +82,7 @@ echo "- removing the Alan-OS themes, colour schemes, Global Themes, menu widget 
 run rm -rf "$D/plasma/desktoptheme/AlanOS" "$D/plasma/desktoptheme/AlanOSLight" \
   "$D/color-schemes/AlanOS.colors" "$D/color-schemes/AlanOSLight.colors" \
   "$D/plasma/look-and-feel/org.alanos.desktop" "$D/plasma/look-and-feel/org.alanos.light.desktop" \
-  "$D/aurorae/themes/AlanOS" "$D/aurorae/themes/AlanOSLight" \
+  "$D/aurorae/themes/AlanOS" "$D/aurorae/themes/AlanOSLight" "$D/kwin/effects/alanos_dockzoom" \
   "$D/alanos" ~/.local/bin/alanos-keys ~/.local/bin/alanos-toggle-bar ~/.local/bin/alanos-toggle-idle \
   ~/.config/systemd/user/plasma-krunner.service.d/alanos-size.conf \
   ~/.config/plasma-workspace/env/appmenu-gtk.sh

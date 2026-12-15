@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [{ "Name": "Alan-OS contributors" }],
+        "Category": "Window Open/Close Animation",
+        "Description": "Apps grow out of the dock when they open and shrink away when they close (based on KWin's Scale effect)",
+        "EnabledByDefault": false,
+        "Icon": "preferences-system-windows-effect-scale",
+        "Id": "alanos_dockzoom",
+        "License": "GPL-2.0-or-later",
+        "Name": "Alan-OS: Open from Dock"
+    },
+    "X-KDE-Ordering": 60,
+    "X-KWin-Exclusive-Category": "toplevel-open-close-animation",
+    "X-Plasma-API": "javascript"
+}

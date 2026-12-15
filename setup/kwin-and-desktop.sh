@@ -13,6 +13,10 @@ w kwinrc Effect-blur NoiseStrength 3
 w kwinrc Plugins kwin4_effect_shapecornersEnabled true   # needs kwin-effect-rounded-corners
 w kwinrc Plugins magiclampEnabled true                  # genie minimise
 w kwinrc Plugins squashEnabled false
+# Snappier animations, and apps open out of the dock (effects/alanos_dockzoom replaces "Scale")
+w kdeglobals KDE AnimationDurationFactor 0.75
+w kwinrc Plugins scaleEnabled false
+w kwinrc Plugins alanos_dockzoomEnabled true
 w kwinrc Plugins shakecursorEnabled true
 w kwinrc Effect-overview BorderActivate 7               # top-left hot corner = overview
 w kwinrc Windows Placement Centered

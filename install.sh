@@ -36,7 +36,9 @@ for l in lookandfeel/*/; do rm -rf "$D/plasma/look-and-feel/$(basename "$l")"; c
 for w in widgets/*/; do
   n=$(basename "$w"); rm -rf "$D/plasma/plasmoids/$n"; cp -r "$w" "$D/plasma/plasmoids/$n"
 done
-echo "Installed theme, colours, Global Theme and widgets."
+mkdir -p "$D/kwin/effects"
+for e in effects/*/; do rm -rf "$D/kwin/effects/$(basename "$e")"; cp -r "$e" "$D/kwin/effects/"; done
+echo "Installed theme, colours, Global Theme, window decoration, effects and widgets."
 
 if ((LIGHT)); then ID=AlanOSLight; LNF=org.alanos.light.desktop; ICONS=breeze
 else ID=AlanOS; LNF=org.alanos.desktop; ICONS=breeze-dark; fi
