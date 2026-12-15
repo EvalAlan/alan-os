@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Alan-OS contributors" }],
+        "Category": "System Information",
+        "Description": "Coffee cup in the top bar: click to keep the PC awake (no sleep, no screen lock), click again to allow it",
+        "EnabledByDefault": true,
+        "Icon": "caffeine-cup-full",
+        "Id": "org.alanos.awake",
+        "License": "GPL-2.0+",
+        "Name": "Stay Awake",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-MainScript": "ui/main.qml",
+    "X-Plasma-NotificationArea": "true",
+    "X-Plasma-NotificationAreaCategory": "Hardware"
+}

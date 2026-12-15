@@ -1,11 +1,16 @@
 #!/bin/bash
-# Keep the PC awake until toggled off (Omarchy: Super+Ctrl+I)
+# Keep the PC awake until toggled off (Super+Ctrl+I). Uses Plasma's own inhibition, so the
+# Stay Awake cup in the top bar fills while it's on.
 pidf="${XDG_RUNTIME_DIR:-/tmp}/alanos-idle.pid"
 if [[ -f $pidf ]] && kill -0 "$(cat "$pidf")" 2>/dev/null; then
-  kill "$(cat "$pidf")"; rm -f "$pidf"
-  notify-send -a Alan-OS -i system-suspend "Sleep allowed" "The PC can sleep and lock as normal."
+  kill -- "-$(cat "$pidf")" 2>/dev/null || kill "$(cat "$pidf")"; rm -f "$pidf"
+  notify-send -a Alan-OS -i caffeine-cup-empty "Sleep allowed" "The PC can sleep and lock as normal."
 else
-  systemd-inhibit --what=idle:sleep --who=Alan-OS --why="Stay awake (Super+Ctrl+I)" sleep infinity &
+  if command -v kde-inhibit >/dev/null; then
+    setsid kde-inhibit --power --screenSaver sleep infinity >/dev/null 2>&1 &
+  else
+    setsid systemd-inhibit --what=idle:sleep --who=Alan-OS --why="Stay awake" sleep infinity >/dev/null 2>&1 &
+  fi
   echo $! > "$pidf"
-  notify-send -a Alan-OS -i caffeine "Staying awake" "Sleep and screen lock are paused. Super+Ctrl+I to undo."
+  notify-send -a Alan-OS -i caffeine-cup-full "Staying awake" "Sleep and screen lock are paused. Super+Ctrl+I to undo."
 fi

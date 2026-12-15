@@ -50,6 +50,7 @@ The Control Centre (Flex Hub) dark-mode switch flips between Alan-OS and Alan-OS
 | `src/tasks.py` | dock dots: grey running, dim minimised, accent focused, amber attention |
 | `src/colors.py` | Alan-OS colour scheme generated from Breeze Dark |
 | `src/terminals.py`, `setup/terminal-colors.sh` | matching colours for Ghostty, Konsole, kitty and Alacritty (Ghostty follows light/dark); `setup/terminal-colors.sh undo` |
+| `widgets/org.alanos.awake` | Stay Awake: a coffee cup in the tray. Click it to stop sleep and screen locking (e.g. while an AI agent or a download runs), click again to allow them. Uses Plasma's own sleep block |
 | `src/popups.py` | popups, notifications, volume/brightness OSDs and tooltips in rounded slate glass like the dock (`DIALOG_OPACITY`, `DIALOG_RADIUS`) |
 | `src/icons.py` | Alan-OS icon theme: WhiteSur's rounded icons with slate folders (needs `whitesur-icon-theme`; otherwise Breeze icons). The WhiteSur cursor is used when installed |
 | `src/aurorae.py` | window decoration: title bar in the window colour, soft shadow, red/amber/green buttons on the left |

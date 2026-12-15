@@ -99,12 +99,12 @@ JS='panels().forEach(function (p) { p.widgets("org.alanos.menu").forEach(functio
 ((CRYSTAL)) && JS+=' if (!panels().some(function (p) { return p.location == "bottom"; })) {
   var d = new Panel; d.location = "bottom"; d.addWidget("org.kde.plasma.icontasks"); }'
 if ((RESTORED)); then
-  run rm -rf "$D/plasma/plasmoids/org.alanos.menu"
+  run rm -rf "$D/plasma/plasmoids/org.alanos.menu" "$D/plasma/plasmoids/org.alanos.awake"
   run systemctl --user start plasma-plasmashell
 else
   echo "- panels: removing the Alan-OS menu from them"
   run qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$JS"
-  run rm -rf "$D/plasma/plasmoids/org.alanos.menu"
+  run rm -rf "$D/plasma/plasmoids/org.alanos.menu" "$D/plasma/plasmoids/org.alanos.awake"
   run systemctl --user restart plasma-plasmashell
 fi
 
