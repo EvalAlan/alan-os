@@ -1,6 +1,6 @@
 # Alan-OS
 
-![Alan-OS dark: System Settings and a terminal](docs/screenshots/02-windows.jpg)
+![Alan-OS dark: two terminals with traffic-light buttons and matching colours](docs/screenshots/02-windows.jpg)
 
 | Desktop | Search (Super+Space) | Light |
 |---|---|---|
