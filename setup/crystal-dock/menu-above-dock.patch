@@ -1,0 +1,17 @@
+Open the Applications menu above a bottom dock instead of over it (Alan-OS).
+--- a/src/view/application_menu.cc
++++ b/src/view/application_menu.cc
+@@ -115,7 +115,12 @@ void ApplicationMenu::mousePressEvent(QMouseEvent *e) {
+     resetSearchMenu();
+     const int x = parent_->isBottom() && parent_->is3D()
+         ? left_ : left_ - parent_->itemSpacing();
+-    menu_.exec(parent_->mapToGlobal(QPoint(x, top_)));
++    QPoint pos(x, top_);
++    if (parent_->isBottom()) {
++      // Float the menu just above the dock, like a macOS stack, rather than letting it cover the dock.
++      pos.setY(top_ - menu_.sizeHint().height() - parent_->itemSpacing());
++    }
++    menu_.exec(parent_->mapToGlobal(pos));
+   } else if (e->button() == Qt::RightButton) {
+     showPopupMenu(&contextMenu_);
+   }
