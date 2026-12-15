@@ -46,6 +46,7 @@ Edit `palette.env` (dark) or `palette-light.env` (light): bar colour, accent, do
 | `src/dock.py` | adds the dock (`south-*`) and menu bar (`north-*`) backgrounds to Breeze's panel SVG |
 | `src/tasks.py` | dock dots: grey running, dim minimised, accent focused, amber attention |
 | `src/colors.py` | Alan-OS colour scheme generated from Breeze Dark |
+| `src/terminals.py`, `setup/terminal-colors.sh` | matching colours for Ghostty, Konsole, kitty and Alacritty (Ghostty follows light/dark); `setup/terminal-colors.sh undo` |
 | `src/aurorae.py` | window decoration: title bar in the window colour, soft shadow, red/amber/green buttons on the left |
 | `lookandfeel/*/contents/splash` | startup splash: logo on slate with a thin progress bar |
 | `effects/alanos_dockzoom` | KWin effect: apps grow out of the dock when they open, quick shrink-and-fade on close (replaces Scale) |

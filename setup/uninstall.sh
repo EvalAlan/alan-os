@@ -34,6 +34,9 @@ if [[ -f ~/.config/autostart/crystal-dock.desktop ]]; then
   run rm -f ~/.config/autostart/crystal-dock.desktop
 fi
 
+echo "- terminal colours"
+run setup/terminal-colors.sh undo
+
 # 2. Panels
 RESTORED=0
 if [[ -f $APPLETS.bak-alanos ]] && ask "Put back the panels you had before Alan-OS's layout?"; then

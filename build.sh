@@ -30,6 +30,7 @@ PY
     gzip -9 -c "$TMP/t2.svg" > "$OUT/widgets/tasks.svgz"
     python3 -I src/colors.py "/usr/share/color-schemes/$breeze.colors" "build/color-schemes/$id.colors" "$name"
     python3 -I src/aurorae.py "build/aurorae/$id" "$id" "$name"
+    python3 -I src/terminals.py build/terminals "$name" "$id"
   )
 }
 variant palette.env       AlanOS      "Alan-OS"       BreezeDark
