@@ -7,7 +7,7 @@
             }
         ],
         "Category": "Application Launchers",
-        "Description": "Apple-style system menu with the CachyOS logo",
+        "Description": "Apple-style system menu with your distro logo",
         "Icon": "start-here",
         "Id": "org.alanos.menu",
         "License": "GPL-2.0+",

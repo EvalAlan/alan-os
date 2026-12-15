@@ -6,12 +6,12 @@ import org.kde.plasma.extras as PlasmaExtras
 import org.kde.plasma.plasma5support as P5Support
 import org.kde.kirigami as Kirigami
 
-// Alan-OS menu: a one-colour CachyOS logo that opens a compact system menu,
+// Alan-OS menu: a one-colour distro logo (setup/logo.py picks it) that opens a compact system menu,
 // like the Apple menu on macOS.
 PlasmoidItem {
     id: root
     preferredRepresentation: fullRepresentation
-    Plasmoid.icon: "/usr/share/icons/cachyos.svg"
+    Plasmoid.icon: "start-here-kde-plasma"
     toolTipMainText: "Alan-OS"
     toolTipSubText: ""
 
@@ -40,7 +40,7 @@ PlasmoidItem {
             opacity: button.pressed ? 0.18 : (button.containsMouse ? 0.10 : 0)
             Behavior on opacity { NumberAnimation { duration: 120 } }
         }
-        // The CachyOS logo in one colour (like the Apple logo): light on dark bars, dark on light bars.
+        // The logo in one colour (like the Apple logo): light on dark bars, dark on light bars.
         Image {
             anchors.centerIn: parent
             width: Math.round(parent.height * 0.62); height: width
@@ -63,7 +63,7 @@ PlasmoidItem {
             PlasmaExtras.MenuItem { text: "System Settings…"; icon: "systemsettings"
                 onClicked: root.act("systemsettings") }
             PlasmaExtras.MenuItem { text: "Software…"; icon: "system-software-install"
-                onClicked: root.act("cachyos-pi") }
+                onClicked: root.act("sh -c 'command -v cachyos-pi >/dev/null && exec cachyos-pi; command -v plasma-discover >/dev/null && exec plasma-discover; exec systemsettings'") }
             PlasmaExtras.MenuItem { separator: true }
             PlasmaExtras.MenuItem { text: "Force Quit…  (click a window)"; icon: "process-stop"
                 onClicked: root.act("qdbus6 org.kde.KWin /KWin org.kde.KWin.killWindow") }

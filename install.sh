@@ -15,9 +15,15 @@ for a in "$@"; do case "$a" in
   *) echo "unknown option: $a"; exit 2 ;; esac; done
 
 missing=()
+if ! command -v pacman >/dev/null; then
+  echo "Not an Arch-based system: skipping the package check. Recommended: kdeplasma-addons, spectacle,"
+  echo "  appmenu-gtk-module, KDE-Rounded-Corners (KWin effect), Inter font, ImageMagick, librsvg."
+else
 for p in plasma-desktop kdeplasma-addons spectacle appmenu-gtk-module kwin-effect-rounded-corners-git; do
   pacman -Q "$p" >/dev/null 2>&1 || missing+=("$p")
 done
+for p in imagemagick librsvg; do pacman -Q "$p" >/dev/null 2>&1 || missing+=("$p"); done
+fi
 fonts=$(fc-list : family); grep -qi '^Inter' <<<"$fonts" || missing+=("inter-font")
 if ((${#missing[@]})); then
   echo "Missing (optional but recommended): ${missing[*]}"
@@ -38,6 +44,7 @@ for w in widgets/*/; do
 done
 mkdir -p "$D/kwin/effects"
 for e in effects/*/; do rm -rf "$D/kwin/effects/$(basename "$e")"; cp -r "$e" "$D/kwin/effects/"; done
+python3 -I setup/logo.py
 echo "Installed theme, colours, Global Theme, window decoration, effects and widgets."
 
 if ((LIGHT)); then ID=AlanOSLight; LNF=org.alanos.light.desktop; ICONS=breeze

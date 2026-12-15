@@ -1,6 +1,5 @@
 // Alan-OS layout: a menu bar on every screen, a floating dock on the primary screen.
 // Applied when "Desktop and window layout" is ticked while choosing the Global Theme.
-var LOGO = "/usr/share/icons/cachyos.svg";
 var DOCK_APPS = [   // apps that aren't installed are simply left out of the dock
     "applications:org.kde.dolphin.desktop", "applications:firefox.desktop",
     "applications:org.kde.konsole.desktop", "applications:org.kde.discover.desktop",
@@ -26,7 +25,7 @@ for (var s = 0; s < screenCount; s++) {
     bar.lengthMode = "fill";
     bar.opacity = "translucent";
 
-    bar.addWidget("org.alanos.menu");   // CachyOS logo + Apple-style system menu
+    bar.addWidget("org.alanos.menu");   // distro logo + Apple-style system menu
     if (has("org.kde.windowtitle")) {
         var t = bar.addWidget("org.kde.windowtitle");
         set(t, "Appearance", { txt: "%a", txtSameFound: "%a", altTxt: "Desktop", isBold: true,

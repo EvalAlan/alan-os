@@ -15,7 +15,10 @@ if [[ ${1:-} == undo ]]; then
   echo "Mac-style keys removed (keyd stopped). Run setup/omarchy-keys.sh again to refresh KDE keys if needed."
   exit 0
 fi
-pacman -Q keyd >/dev/null 2>&1 || sudo pacman -S --needed keyd
+if ! command -v keyd >/dev/null; then
+  if command -v pacman >/dev/null; then sudo pacman -S --needed keyd
+  else echo "Install keyd first (https://github.com/rvaiya/keyd)"; exit 1; fi
+fi
 sudo install -m 644 mac-keys/alanos.conf /etc/keyd/alanos.conf
 sudo keyd check /etc/keyd/alanos.conf
 id -nG | grep -qw keyd || sudo usermod -aG keyd "$USER"
