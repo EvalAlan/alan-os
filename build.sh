@@ -42,6 +42,8 @@ PY
     python3 -I src/colors.py "/usr/share/color-schemes/$breeze.colors" "build/color-schemes/$id.colors" "$name"
     python3 -I src/aurorae.py "build/aurorae/$id" "$id" "$name"
     python3 -I src/terminals.py build/terminals "$name" "$id"
+    base=WhiteSur-dark; [[ $VARIANT == light ]] && base=WhiteSur-light
+    python3 -I src/icons.py "build/icons/$id" "$name" "$base"
   )
 }
 variant palette.env       AlanOS      "Alan-OS"       BreezeDark

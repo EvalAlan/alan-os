@@ -22,6 +22,7 @@ else
 for p in plasma-desktop kdeplasma-addons spectacle appmenu-gtk-module kwin-effect-rounded-corners-git; do
   pacman -Q "$p" >/dev/null 2>&1 || missing+=("$p")
 done
+for p in whitesur-icon-theme whitesur-cursor-theme-git; do pacman -Q "$p" >/dev/null 2>&1 || missing+=("$p"); done
 for p in imagemagick librsvg; do pacman -Q "$p" >/dev/null 2>&1 || missing+=("$p"); done
 fi
 fonts=$(fc-list : family); grep -qi '^Inter' <<<"$fonts" || missing+=("inter-font")
@@ -36,6 +37,8 @@ D=~/.local/share
 mkdir -p "$D/plasma/desktoptheme" "$D/color-schemes" "$D/plasma/look-and-feel" "$D/plasma/plasmoids"
 for t in build/plasma/desktoptheme/*/; do rm -rf "$D/plasma/desktoptheme/$(basename "$t")"; cp -r "$t" "$D/plasma/desktoptheme/"; done
 cp build/color-schemes/*.colors "$D/color-schemes/"
+mkdir -p "$D/icons"
+for t in build/icons/*/; do [[ -d $t ]] || continue; rm -rf "$D/icons/$(basename "$t")"; cp -r "$t" "$D/icons/"; done
 mkdir -p "$D/aurorae/themes"
 for t in build/aurorae/*/; do rm -rf "$D/aurorae/themes/$(basename "$t")"; cp -r "$t" "$D/aurorae/themes/"; done
 for l in lookandfeel/*/; do rm -rf "$D/plasma/look-and-feel/$(basename "$l")"; cp -r "$l" "$D/plasma/look-and-feel/"; done
@@ -49,6 +52,10 @@ echo "Installed theme, colours, Global Theme, window decoration, effects and wid
 
 if ((LIGHT)); then ID=AlanOSLight; LNF=org.alanos.light.desktop; ICONS=breeze
 else ID=AlanOS; LNF=org.alanos.desktop; ICONS=breeze-dark; fi
+# Rounded macOS-style icons with slate folders when WhiteSur icons are installed
+[[ -d build/icons/$ID ]] && ICONS=$ID
+CURSOR=breeze_cursors
+for c in WhiteSur-cursors macOS; do [[ -d /usr/share/icons/$c/cursors || -d ~/.local/share/icons/$c/cursors ]] && { CURSOR=$c; break; }; done
 remember kdeglobals General ColorScheme; remember plasmarc Theme name
 plasma-apply-colorscheme "$ID"
 plasma-apply-desktoptheme "$ID"
@@ -61,6 +68,9 @@ cfg kwinrc org.kde.kdecoration2 ButtonsOnRight ""
 cfg kwinrc org.kde.kdecoration2 BorderSize None
 cfg kwinrc org.kde.kdecoration2 BorderSizeAuto false
 cfg kdeglobals Icons Theme "$ICONS"
+[[ -x /usr/lib/plasma-changeicons ]] && /usr/lib/plasma-changeicons "$ICONS" >/dev/null 2>&1 || true
+remember kcminputrc Mouse cursorTheme
+plasma-apply-cursortheme "$CURSOR" >/dev/null 2>&1 || cfg kcminputrc Mouse cursorTheme "$CURSOR"
 cfg kdeglobals KDE LookAndFeelPackage "$LNF"
 cfg ksplashrc KSplash Theme "$LNF"
 cfg ksplashrc KSplash Engine KSplashQML

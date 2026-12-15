@@ -64,6 +64,10 @@ if [[ $(get kwinrc org.kde.kdecoration2 theme) == *AlanOS* ]]; then
   set_ kwinrc org.kde.kdecoration2 library org.kde.breeze
   set_ kwinrc org.kde.kdecoration2 theme Breeze
 fi
+if [[ $(get kdeglobals Icons Theme) == AlanOS* ]]; then
+  set_ kdeglobals Icons Theme breeze-dark
+fi
+c=$(remembered kcminputrc Mouse cursorTheme); run plasma-apply-cursortheme "${c:-breeze_cursors}"
 if [[ $(get kdeglobals KDE LookAndFeelPackage) == org.alanos* ]]; then
   set_ kdeglobals KDE LookAndFeelPackage org.kde.breezedark.desktop
 fi
@@ -85,7 +89,7 @@ echo "- removing the Alan-OS themes, colour schemes, Global Themes, menu widget 
 run rm -rf "$D/plasma/desktoptheme/AlanOS" "$D/plasma/desktoptheme/AlanOSLight" \
   "$D/color-schemes/AlanOS.colors" "$D/color-schemes/AlanOSLight.colors" \
   "$D/plasma/look-and-feel/org.alanos.desktop" "$D/plasma/look-and-feel/org.alanos.light.desktop" \
-  "$D/aurorae/themes/AlanOS" "$D/aurorae/themes/AlanOSLight" "$D/kwin/effects/alanos_dockzoom" \
+  "$D/aurorae/themes/AlanOS" "$D/aurorae/themes/AlanOSLight" "$D/kwin/effects/alanos_dockzoom" "$D/icons/AlanOS" "$D/icons/AlanOSLight" \
   "$D/alanos" ~/.local/bin/alanos-keys ~/.local/bin/alanos-toggle-bar ~/.local/bin/alanos-toggle-idle \
   ~/.config/systemd/user/plasma-krunner.service.d/alanos-size.conf \
   ~/.config/plasma-workspace/env/appmenu-gtk.sh
