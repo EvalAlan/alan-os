@@ -1,6 +1,7 @@
 /*
     Alan-OS "Open from Dock": app windows grow out of the bottom centre of their screen (where the
-    dock is) when they open; dialogs and other windows get a quick zoom; closing is a short shrink + fade.
+    dock is) and close back into it, narrow like the Magic Lamp minimize. Dialogs and other
+    windows get a quick zoom in and a short shrink + fade out.
     Based on KWin's Scale effect.
     SPDX-FileCopyrightText: 2018, 2021 Vlad Zahorodnii <vlad.zahorodnii@kde.org>
     SPDX-License-Identifier: GPL-2.0-or-later
@@ -20,9 +21,12 @@ class DockZoomEffect {
         effects.windowAdded.connect(this.slotWindowAdded.bind(this));
         effects.windowClosed.connect(this.slotWindowClosed.bind(this));
         effects.windowDataChanged.connect(this.slotWindowDataChanged.bind(this));
-        this.openDuration = animationTime(260);
+        // App windows open out of the dock and close back into it, narrowing first like the
+        // Magic Lamp minimize; timings close to Magic Lamp's.
+        this.openDuration = animationTime(300);
+        this.closeDuration = animationTime(260);
         this.dialogDuration = animationTime(160);
-        this.closeDuration = animationTime(140);
+        this.dialogCloseDuration = animationTime(140);
     }
 
     static isAnimated(window) {
@@ -41,6 +45,13 @@ class DockZoomEffect {
         return window.normalWindow && !window.transient && !window.modal;
     }
 
+    // Offset from the window's centre to the dock (bottom centre of its screen).
+    static toDock(window) {
+        const s = window.screen.geometry, g = window.geometry;
+        return { value1: (s.x + s.width / 2) - (g.x + g.width / 2),
+                 value2: (s.y + s.height - 40) - (g.y + g.height / 2) };
+    }
+
     setupForcedRoles(window) {
         window.setData(Effect.WindowForceBackgroundContrastRole, true);
         window.setData(Effect.WindowForceBlurRole, true);
@@ -56,17 +67,15 @@ class DockZoomEffect {
         if (effect.isGrabbed(window, Effect.WindowAddedGrabRole)) return;
         this.setupForcedRoles(window);
         if (DockZoomEffect.fromDock(window) && window.screen) {
-            const s = window.screen.geometry, g = window.geometry;
-            const dx = (s.x + s.width / 2) - (g.x + g.width / 2);
-            const dy = (s.y + s.height - 40) - (g.y + g.height / 2);
+            const d = DockZoomEffect.toDock(window);
             window.dockZoomIn = animate({
                 window: window,
                 curve: QEasingCurve.OutCubic,
                 duration: this.openDuration,
                 animations: [
-                    { type: Effect.Scale, from: 0.12 },
-                    { type: Effect.Translation, from: { value1: dx, value2: dy }, to: { value1: 0, value2: 0 } },
-                    { type: Effect.Opacity, from: 0.2 },
+                    { type: Effect.Scale, from: DockZoomEffect.LAMP, to: { value1: 1, value2: 1 } },
+                    { type: Effect.Translation, from: d, to: { value1: 0, value2: 0 } },
+                    { type: Effect.Opacity, from: 0.25, to: 1 },
                 ],
             });
         } else {
@@ -88,12 +97,25 @@ class DockZoomEffect {
             delete window.dockZoomIn;
         }
         this.setupForcedRoles(window);
-        window.dockZoomOut = animate({
-            window: window,
-            curve: QEasingCurve.InCubic,
-            duration: this.closeDuration,
-            animations: [{ type: Effect.Scale, to: 0.92 }, { type: Effect.Opacity, to: 0 }],
-        });
+        if (DockZoomEffect.fromDock(window) && window.screen) {
+            window.dockZoomOut = animate({
+                window: window,
+                curve: QEasingCurve.InCubic,
+                duration: this.closeDuration,
+                animations: [
+                    { type: Effect.Scale, from: { value1: 1, value2: 1 }, to: DockZoomEffect.LAMP },
+                    { type: Effect.Translation, from: { value1: 0, value2: 0 }, to: DockZoomEffect.toDock(window) },
+                    { type: Effect.Opacity, from: 1, to: 0.2 },
+                ],
+            });
+        } else {
+            window.dockZoomOut = animate({
+                window: window,
+                curve: QEasingCurve.InCubic,
+                duration: this.dialogCloseDuration,
+                animations: [{ type: Effect.Scale, to: 0.92 }, { type: Effect.Opacity, to: 0 }],
+            });
+        }
     }
 
     slotWindowDataChanged(window, role) {
@@ -108,5 +130,8 @@ class DockZoomEffect {
         }
     }
 }
+
+// Narrow and short, like a window squeezed into the dock by Magic Lamp.
+DockZoomEffect.LAMP = { value1: 0.06, value2: 0.2 };
 
 new DockZoomEffect();
