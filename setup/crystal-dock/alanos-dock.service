@@ -1,0 +1,16 @@
+[Unit]
+Description=Crystal Dock (Alan-OS)
+# Crystal Dock quits when its monitor disconnects (monitor sleep, input switch, KVM); restart it.
+PartOf=graphical-session.target
+After=graphical-session.target plasma-plasmashell.service
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/bin/crystal-dock
+Restart=always
+RestartSec=4
+# apps opened from the dock keep running if the dock restarts
+KillMode=process
+
+[Install]
+WantedBy=graphical-session.target

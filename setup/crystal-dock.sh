@@ -7,6 +7,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 q() { qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1"; }
 if [[ ${1:-} == --undo ]]; then
+  systemctl --user disable --now alanos-dock.service 2>/dev/null || true
+  rm -f ~/.config/systemd/user/alanos-dock.service; systemctl --user daemon-reload
   pkill -x crystal-dock || true
   rm -f ~/.config/autostart/crystal-dock.desktop
   # re-create just the dock part of the Alan-OS layout
@@ -17,11 +19,15 @@ $js"
   echo "Plasma dock restored."; exit 0
 fi
 command -v crystal-dock >/dev/null || { echo "Install it first: paru -S crystal-dock-git"; exit 1; }
-mkdir -p ~/.config/crystal-dock/KDE ~/.config/autostart
+mkdir -p ~/.config/crystal-dock/KDE ~/.config/systemd/user
 cp crystal-dock/appearance.conf ~/.config/crystal-dock/KDE/
 [[ -f ~/.config/crystal-dock/KDE/panel_1.conf ]] || cp crystal-dock/panel_1.conf ~/.config/crystal-dock/KDE/   # keeps your pinned apps
-cp crystal-dock/crystal-dock.desktop ~/.config/autostart/
+# run as a user service that restarts it (it quits when its monitor disconnects)
+rm -f ~/.config/autostart/crystal-dock.desktop
+cp crystal-dock/alanos-dock.service ~/.config/systemd/user/
+systemctl --user daemon-reload
 q 'panels().forEach(function(p){ if (p.location == "bottom") p.remove(); })'
-pkill -x crystal-dock || true; sleep 1
-setsid -f crystal-dock >/dev/null 2>&1
+systemctl --user is-active -q alanos-dock.service || { pkill -x crystal-dock || true; sleep 1; }
+systemctl --user enable -q alanos-dock.service
+systemctl --user restart alanos-dock.service
 echo "Crystal Dock running on screen 0. To move it or change the pinned apps, edit ~/.config/crystal-dock/KDE/panel_1.conf (screen=, launchers=)."
