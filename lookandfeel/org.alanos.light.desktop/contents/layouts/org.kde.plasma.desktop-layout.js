@@ -36,7 +36,9 @@ for (var s = 0; s < screenCount; s++) {
     bar.addWidget("org.kde.plasma.appmenu");
     bar.addWidget("org.kde.plasma.panelspacer");
     if (s == 0) {
-        bar.addWidget("org.kde.plasma.systemtray");
+        var tray = bar.addWidget("org.kde.plasma.systemtray");
+        // Always show Power (power profile: Power Saver / Balanced / Performance, and sleep blocking)
+        set(tray, "General", {shownItems: "org.kde.plasma.battery"});
         if (has("Plasma.Flex.Hub")) {   // Control Centre: its dark-mode switch flips between the Alan-OS variants
             var hub = bar.addWidget("Plasma.Flex.Hub");
             set(hub, "General", {darkTheme: "org.alanos.desktop", lightTheme: "org.alanos.light.desktop",
