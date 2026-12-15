@@ -1,0 +1,109 @@
+#!/bin/bash
+# Remove Alan-OS and put back what was there before.
+#   ./install.sh --uninstall              (asks before touching your panels)
+#   setup/uninstall.sh --dry-run          show what would happen, change nothing
+#   setup/uninstall.sh --yes              don't ask
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source setup/lib.sh
+DRY=0; YES=0
+for a in "$@"; do case $a in --dry-run|-n) DRY=1 ;; --yes|-y) YES=1 ;; *) echo "unknown option: $a"; exit 2 ;; esac; done
+run() { if ((DRY)); then printf '    would run: %s\n' "$*"; else "$@"; fi; }
+ask() { ((YES || DRY)) && return 0; local a; read -r -p "$1 [Y/n] " a; [[ $a != [nN]* ]]; }
+get() { kreadconfig6 --file "$1" --group "$2" --key "$3"; }
+set_() { run kwriteconfig6 --file "$1" --group "$2" --key "$3" "$4"; }
+D=${XDG_DATA_HOME:-$HOME/.local/share}
+APPLETS=~/.config/plasma-org.kde.plasma.desktop-appletsrc
+((DRY)) && echo "Dry run: nothing will be changed."
+echo "Removing Alan-OS..."
+
+# 1. Optional extras
+if [[ -f $ALANOS_STATE/keys-backup.json ]]; then
+  echo "- Omarchy-style shortcuts: putting your old shortcuts back"
+  run python3 -I setup/omarchy-keys/keys.py undo
+fi
+if [[ -f /etc/keyd/alanos.conf ]]; then
+  echo "- Mac-style keys: removing the keyd config and stopping keyd (needs sudo)"
+  run setup/mac-keys.sh undo
+fi
+CRYSTAL=0
+if [[ -f ~/.config/autostart/crystal-dock.desktop ]]; then
+  echo "- Crystal Dock: stopping it and removing its autostart (the app itself stays installed)"
+  CRYSTAL=1
+  ((DRY)) || pkill -x crystal-dock || true
+  run rm -f ~/.config/autostart/crystal-dock.desktop
+fi
+
+# 2. Panels
+RESTORED=0
+if [[ -f $APPLETS.bak-alanos ]] && ask "Put back the panels you had before Alan-OS's layout?"; then
+  echo "- panels: restoring the copy saved by ./install.sh --layout"
+  run systemctl --user stop plasma-plasmashell
+  run cp "$APPLETS" "$APPLETS.bak-before-uninstall"
+  run cp "$APPLETS.bak-alanos" "$APPLETS"
+  RESTORED=1
+fi
+
+# 3. Appearance and settings
+echo "- colours, Plasma style, window buttons, splash, effects, fonts and shortcuts"
+cs=$(remembered kdeglobals General ColorScheme); pt=$(remembered plasmarc Theme name)
+[[ -z $cs || $cs == AlanOS* ]] && cs=BreezeDark
+[[ -z $pt || $pt == AlanOS* ]] && pt=default
+run plasma-apply-colorscheme "$cs"
+run plasma-apply-desktoptheme "$pt"
+if ((DRY)); then
+  n=0; [[ -f $ALANOS_BACKUP ]] && n=$(wc -l < "$ALANOS_BACKUP"); echo "    would restore $n remembered settings"
+else
+  cfg_restore
+fi
+# Never leave anything pointing at the Alan-OS pieces removed below.
+if [[ $(get kwinrc org.kde.kdecoration2 theme) == *AlanOS* ]]; then
+  set_ kwinrc org.kde.kdecoration2 library org.kde.breeze
+  set_ kwinrc org.kde.kdecoration2 theme Breeze
+fi
+if [[ $(get kdeglobals KDE LookAndFeelPackage) == org.alanos* ]]; then
+  set_ kdeglobals KDE LookAndFeelPackage org.kde.breezedark.desktop
+fi
+if [[ $(get ksplashrc KSplash Theme) == org.alanos* ]]; then
+  set_ ksplashrc KSplash Theme org.kde.breeze.desktop
+fi
+for k in DefaultLightLookAndFeel DefaultDarkLookAndFeel; do
+  if [[ $(get kdeglobals KDE $k) == org.alanos* ]]; then
+    run kwriteconfig6 --file kdeglobals --group KDE --key $k --delete
+  fi
+done
+
+# 4. Files Alan-OS installed
+echo "- removing the Alan-OS themes, colour schemes, Global Themes, menu widget and helpers"
+run rm -rf "$D/plasma/desktoptheme/AlanOS" "$D/plasma/desktoptheme/AlanOSLight" \
+  "$D/color-schemes/AlanOS.colors" "$D/color-schemes/AlanOSLight.colors" \
+  "$D/plasma/look-and-feel/org.alanos.desktop" "$D/plasma/look-and-feel/org.alanos.light.desktop" \
+  "$D/aurorae/themes/AlanOS" "$D/aurorae/themes/AlanOSLight" \
+  "$D/alanos" ~/.local/bin/alanos-keys ~/.local/bin/alanos-toggle-bar ~/.local/bin/alanos-toggle-idle \
+  ~/.config/systemd/user/plasma-krunner.service.d/alanos-size.conf \
+  ~/.config/plasma-workspace/env/appmenu-gtk.sh
+
+# 5. Panels without a restore: take the Alan-OS menu out (and give back a dock if Crystal Dock was it)
+JS='panels().forEach(function (p) { p.widgets("org.alanos.menu").forEach(function (w) { w.remove(); }); });'
+((CRYSTAL)) && JS+=' if (!panels().some(function (p) { return p.location == "bottom"; })) {
+  var d = new Panel; d.location = "bottom"; d.addWidget("org.kde.plasma.icontasks"); }'
+if ((RESTORED)); then
+  run rm -rf "$D/plasma/plasmoids/org.alanos.menu"
+  run systemctl --user start plasma-plasmashell
+else
+  echo "- panels: removing the Alan-OS menu from them"
+  run qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$JS"
+  run rm -rf "$D/plasma/plasmoids/org.alanos.menu"
+  run systemctl --user restart plasma-plasmashell
+fi
+
+# 6. Reload
+run systemctl --user daemon-reload
+run systemctl --user restart plasma-krunner
+run qdbus6 org.kde.KWin /KWin reconfigure
+
+cat <<EOF
+Alan-OS removed. Log out and back in to finish (fonts, shortcuts, splash).
+Kept: the third-party widgets in $D/plasma/plasmoids (your panels may use them) and
+your own settings in ~/.config/alanos.
+EOF

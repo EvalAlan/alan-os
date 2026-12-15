@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-rm -rf build; mkdir -p build/color-schemes build/plasma/desktoptheme
+rm -rf build; mkdir -p build/color-schemes build/plasma/desktoptheme build/aurorae
 
 variant() {  # palette-file  theme-id  display-name  breeze-colors
   local pal=$1 id=$2 name=$3 breeze=$4
@@ -29,6 +29,7 @@ PY
     python3 -I src/tasks.py "$TMP/t.svg" "$TMP/t2.svg"
     gzip -9 -c "$TMP/t2.svg" > "$OUT/widgets/tasks.svgz"
     python3 -I src/colors.py "/usr/share/color-schemes/$breeze.colors" "build/color-schemes/$id.colors" "$name"
+    python3 -I src/aurorae.py "build/aurorae/$id" "$id" "$name"
   )
 }
 variant palette.env       AlanOS      "Alan-OS"       BreezeDark

@@ -2,8 +2,9 @@
 # Alan-OS settings a Global Theme can't carry: effects, fonts, search, shortcuts.
 # Safe to re-run. Changes only the keys listed here.
 set -euo pipefail
-w() { kwriteconfig6 --file "$1" --group "$2" --key "$3" "$4"; }
-sc() { kwriteconfig6 --file kglobalshortcutsrc --group services --group "$1" --key "$2" "$3"; }
+source "$(dirname "$0")/lib.sh"
+w() { cfg "$1" "$2" "$3" "$4"; }
+sc() { cfg kglobalshortcutsrc "services/$1" "$2" "$3"; }
 
 # Frosted glass, rounded corners, macOS-style effects
 w kwinrc Plugins blurEnabled true

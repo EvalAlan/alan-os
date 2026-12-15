@@ -4,11 +4,14 @@
 #   ./install.sh --layout   also rebuild the menu bars and dock from the theme layout
 #   ./install.sh --light    use Alan-OS Light (default is the dark variant)
 #   ./install.sh --check    only list missing packages
+#   ./install.sh --uninstall  remove Alan-OS and put back what was there before
 set -euo pipefail
 cd "$(dirname "$0")"
+source setup/lib.sh
 LAYOUT=0; CHECK=0; LIGHT=0
 for a in "$@"; do case "$a" in
   --layout) LAYOUT=1 ;; --check) CHECK=1 ;; --light) LIGHT=1 ;; --dark) LIGHT=0 ;;
+  --uninstall) exec ./setup/uninstall.sh ;;
   *) echo "unknown option: $a"; exit 2 ;; esac; done
 
 missing=()
@@ -27,6 +30,8 @@ D=~/.local/share
 mkdir -p "$D/plasma/desktoptheme" "$D/color-schemes" "$D/plasma/look-and-feel" "$D/plasma/plasmoids"
 for t in build/plasma/desktoptheme/*/; do rm -rf "$D/plasma/desktoptheme/$(basename "$t")"; cp -r "$t" "$D/plasma/desktoptheme/"; done
 cp build/color-schemes/*.colors "$D/color-schemes/"
+mkdir -p "$D/aurorae/themes"
+for t in build/aurorae/*/; do rm -rf "$D/aurorae/themes/$(basename "$t")"; cp -r "$t" "$D/aurorae/themes/"; done
 for l in lookandfeel/*/; do rm -rf "$D/plasma/look-and-feel/$(basename "$l")"; cp -r "$l" "$D/plasma/look-and-feel/"; done
 for w in widgets/*/; do
   n=$(basename "$w"); rm -rf "$D/plasma/plasmoids/$n"; cp -r "$w" "$D/plasma/plasmoids/$n"
@@ -35,19 +40,24 @@ echo "Installed theme, colours, Global Theme and widgets."
 
 if ((LIGHT)); then ID=AlanOSLight; LNF=org.alanos.light.desktop; ICONS=breeze
 else ID=AlanOS; LNF=org.alanos.desktop; ICONS=breeze-dark; fi
+remember kdeglobals General ColorScheme; remember plasmarc Theme name
 plasma-apply-colorscheme "$ID"
 plasma-apply-desktoptheme "$ID"
-kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.kde.breeze
-kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme Breeze
-kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft XIA
-kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight ""
-kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key BorderSize None
-kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key BorderSizeAuto false
-kwriteconfig6 --file kdeglobals --group Icons --key Theme "$ICONS"
-kwriteconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage "$LNF"
+# Alan-OS window decoration (traffic-light buttons). The v2 Aurorae engine renders sharply on HiDPI.
+AUR=org.kde.kwin.aurorae; [[ -e /usr/lib/qt6/plugins/org.kde.kdecoration3/org.kde.kwin.aurorae.v2.so ]] && AUR=org.kde.kwin.aurorae.v2
+cfg kwinrc org.kde.kdecoration2 library "$AUR"
+cfg kwinrc org.kde.kdecoration2 theme "__aurorae__svg__$ID"
+cfg kwinrc org.kde.kdecoration2 ButtonsOnLeft XIA
+cfg kwinrc org.kde.kdecoration2 ButtonsOnRight ""
+cfg kwinrc org.kde.kdecoration2 BorderSize None
+cfg kwinrc org.kde.kdecoration2 BorderSizeAuto false
+cfg kdeglobals Icons Theme "$ICONS"
+cfg kdeglobals KDE LookAndFeelPackage "$LNF"
+cfg ksplashrc KSplash Theme "$LNF"
+cfg ksplashrc KSplash Engine KSplashQML
 # Plasma's light/dark switching uses these two
-kwriteconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel org.alanos.light.desktop
-kwriteconfig6 --file kdeglobals --group KDE --key DefaultDarkLookAndFeel org.alanos.desktop
+cfg kdeglobals KDE DefaultLightLookAndFeel org.alanos.light.desktop
+cfg kdeglobals KDE DefaultDarkLookAndFeel org.alanos.desktop
 ./setup/kwin-and-desktop.sh
 
 if ((LAYOUT)); then

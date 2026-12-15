@@ -27,6 +27,7 @@ git clone https://github.com/EvalAlan/alan-os.git && cd alan-os
 ./install.sh --layout   # also rebuild menu bars + dock from the theme layout (asks first)
 ./install.sh --light    # use Alan-OS Light (tinted slate-blue light mode)
 ./install.sh --check    # list missing packages
+./install.sh --uninstall   # remove Alan-OS and put back what you had (setup/uninstall.sh --dry-run to preview)
 ```
 
 Afterwards **Alan-OS** also appears in System Settings → Colors & Themes → Global Theme.
@@ -44,6 +45,9 @@ Edit `palette.env` (dark) or `palette-light.env` (light): bar colour, accent, do
 | `src/dock.py` | adds the dock (`south-*`) and menu bar (`north-*`) backgrounds to Breeze's panel SVG |
 | `src/tasks.py` | dock dots: grey running, dim minimised, accent focused, amber attention |
 | `src/colors.py` | Alan-OS colour scheme generated from Breeze Dark |
+| `src/aurorae.py` | window decoration: title bar in the window colour, soft shadow, red/amber/green buttons on the left |
+| `lookandfeel/*/contents/splash` | startup splash: logo on slate with a thin progress bar |
+| `setup/lib.sh`, `setup/uninstall.sh` | every setting Alan-OS changes is remembered first, so uninstall can put it back |
 | `build.sh` | generates `build/` (Plasma theme `AlanOS`, colour scheme `AlanOS`) from the system Breeze files |
 | `lookandfeel/org.alanos.desktop` | Global Theme: defaults + panel layout (`contents/layouts/…-layout.js`) |
 | `setup/kwin-and-desktop.sh` | blur, rounded corners, genie minimise, shake cursor, hot corner, centred windows, Inter, Spotlight search, macOS screenshot keys |
@@ -52,9 +56,17 @@ Edit `palette.env` (dark) or `palette-light.env` (light): bar colour, accent, do
 ## Undo
 
 ```sh
-plasma-apply-colorscheme BreezeDark
-plasma-apply-desktoptheme default
+./install.sh --uninstall          # asks before restoring panels saved by --layout
+setup/uninstall.sh --dry-run      # show what it would do
 ```
+
+It undoes the optional extras too (Omarchy keys, Mac-style keys, Crystal Dock autostart), removes the
+Alan-OS themes and menu widget, and restores the settings Alan-OS changed. Bundled third-party widgets and
+`~/.config/alanos` are kept.
+
+The lock screen is Plasma's own and picks up the Alan-OS colours automatically. The login screen depends on
+your display manager; with SDDM, System Settings → Login Screen → "Apply Plasma Settings" copies the colours
+and wallpaper over.
 
 ## Shortcuts
 

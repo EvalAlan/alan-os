@@ -17,12 +17,12 @@ cursorTheme=breeze_cursors
 LayoutName=big_icons
 
 [kwinrc][org.kde.kdecoration2]
-library=org.kde.breeze
-theme=Breeze
+library=org.kde.kwin.aurorae.v2
+theme=__aurorae__svg__AlanOSLight
 ButtonsOnLeft=XIA
 ButtonsOnRight=
 BorderSize=None
 BorderSizeAuto=false
 
 [KSplash]
-Theme=org.kde.breeze.desktop
+Theme=org.alanos.light.desktop
