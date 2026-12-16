@@ -13,7 +13,6 @@ ask() { ((YES || DRY)) && return 0; local a; read -r -p "$1 [Y/n] " a; [[ $a != 
 get() { kreadconfig6 --file "$1" --group "$2" --key "$3"; }
 set_() { run kwriteconfig6 --file "$1" --group "$2" --key "$3" "$4"; }
 D=${XDG_DATA_HOME:-$HOME/.local/share}
-APPLETS=~/.config/plasma-org.kde.plasma.desktop-appletsrc
 ((DRY)) && echo "Dry run: nothing will be changed."
 echo "Removing Alan-OS..."
 
@@ -40,11 +39,8 @@ run setup/terminal-colors.sh undo
 
 # 2. Panels
 RESTORED=0
-if [[ -f $APPLETS.bak-alanos ]] && ask "Put back the panels you had before Alan-OS's layout?"; then
-  echo "- panels: restoring the copy saved by ./install.sh --layout"
-  run systemctl --user stop plasma-plasmashell
-  run cp "$APPLETS" "$APPLETS.bak-before-uninstall"
-  run cp "$APPLETS.bak-alanos" "$APPLETS"
+if ./setup/panels.sh --has-backup && ask "Put back the panels you had before Alan-OS's layout?"; then
+  run ./setup/panels.sh --restore --yes
   RESTORED=1
 fi
 
@@ -91,7 +87,8 @@ run rm -rf "$D/plasma/desktoptheme/AlanOS" "$D/plasma/desktoptheme/AlanOSLight" 
   "$D/color-schemes/AlanOS.colors" "$D/color-schemes/AlanOSLight.colors" \
   "$D/plasma/look-and-feel/org.alanos.desktop" "$D/plasma/look-and-feel/org.alanos.light.desktop" \
   "$D/aurorae/themes/AlanOS" "$D/aurorae/themes/AlanOSLight" "$D/kwin/effects/alanos_dockzoom" "$D/icons/AlanOS" "$D/icons/AlanOSLight" \
-  "$D/alanos" ~/.local/bin/alanos-keys ~/.local/bin/alanos-toggle-bar ~/.local/bin/alanos-toggle-idle \
+  "$D/kwin/scripts/alanos_workspace" "$D/kwin/scripts/alanos_dockrecovery" "$D/alanos" \
+  ~/.local/bin/alanos-keys ~/.local/bin/alanos-toggle-bar ~/.local/bin/alanos-toggle-idle \
   ~/.config/systemd/user/plasma-krunner.service.d/alanos-size.conf \
   ~/.config/plasma-workspace/env/appmenu-gtk.sh
 
@@ -101,7 +98,7 @@ JS='panels().forEach(function (p) { p.widgets("org.alanos.menu").forEach(functio
   var d = new Panel; d.location = "bottom"; d.addWidget("org.kde.plasma.icontasks"); }'
 if ((RESTORED)); then
   run rm -rf "$D/plasma/plasmoids/org.alanos.menu" "$D/plasma/plasmoids/org.alanos.awake"
-  run systemctl --user start plasma-plasmashell
+  run systemctl --user restart plasma-plasmashell
 else
   echo "- panels: removing the Alan-OS menu from them"
   run qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$JS"
@@ -112,6 +109,8 @@ fi
 # 6. Reload
 run systemctl --user daemon-reload
 run systemctl --user restart plasma-krunner
+run qdbus6 org.kde.KWin /Scripting unloadScript alanos_workspace
+run qdbus6 org.kde.KWin /Scripting unloadScript alanos_dockrecovery
 run qdbus6 org.kde.KWin /KWin reconfigure
 
 cat <<EOF

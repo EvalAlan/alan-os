@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Id": "alanos_dockrecovery",
+        "Name": "Alan-OS Crystal Dock Recovery",
+        "Description": "Refresh Crystal Dock's screen assignment when monitors change",
+        "License": "GPL-3.0-or-later",
+        "EnabledByDefault": false
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

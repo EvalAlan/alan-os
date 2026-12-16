@@ -4,6 +4,7 @@
 #   ./install.sh --layout   also rebuild the menu bars and dock from the theme layout
 #   ./install.sh --light    use Alan-OS Light (default is the dark variant)
 #   ./install.sh --check    only list missing packages
+#   ./install.sh --restore-panels  restore saved panels without uninstalling the theme
 #   ./install.sh --uninstall  remove Alan-OS and put back what was there before
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -11,6 +12,7 @@ source setup/lib.sh
 LAYOUT=0; CHECK=0; LIGHT=0
 for a in "$@"; do case "$a" in
   --layout) LAYOUT=1 ;; --check) CHECK=1 ;; --light) LIGHT=1 ;; --dark) LIGHT=0 ;;
+  --restore-panels) exec ./setup/panels.sh --restore ;;
   --uninstall) exec ./setup/uninstall.sh ;;
   *) echo "unknown option: $a"; exit 2 ;; esac; done
 
@@ -47,6 +49,9 @@ for w in widgets/*/; do
 done
 mkdir -p "$D/kwin/effects"
 for e in effects/*/; do rm -rf "$D/kwin/effects/$(basename "$e")"; cp -r "$e" "$D/kwin/effects/"; done
+mkdir -p "$D/kwin/scripts"
+cp -r scripts/alanos_workspace "$D/kwin/scripts/"
+cfg kwinrc Plugins alanos_workspaceEnabled true
 python3 -I setup/logo.py
 echo "Installed theme, colours, Global Theme, window decoration, effects and widgets."
 
@@ -83,11 +88,15 @@ if ((LIGHT)); then ./setup/terminal-colors.sh --light; else ./setup/terminal-col
 if ((LAYOUT)); then
   read -r -p "Replace ALL current panels with the Alan-OS layout? [y/N] " ok
   if [[ $ok == [yY] ]]; then
-    cp ~/.config/plasma-org.kde.plasma.desktop-appletsrc ~/.config/plasma-org.kde.plasma.desktop-appletsrc.bak-alanos
-    systemctl --user restart plasma-plasmashell; sleep 6
+    systemctl --user restart plasma-plasmashell
+    ./setup/panels.sh --backup
+    for _ in {1..30}; do
+      qdbus6 org.kde.plasmashell /PlasmaShell >/dev/null 2>&1 && break
+      sleep 0.2
+    done
     qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
       "$(cat lookandfeel/org.alanos.desktop/contents/layouts/org.kde.plasma.desktop-layout.js)"
-    echo "Layout applied (old panels saved to plasma-org.kde.plasma.desktop-appletsrc.bak-alanos)."
+    echo "Layout applied. Run ./install.sh --restore-panels to restore your original panels."
   fi
 else
   systemctl --user restart plasma-plasmashell

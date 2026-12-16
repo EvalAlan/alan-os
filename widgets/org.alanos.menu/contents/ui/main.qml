@@ -1,7 +1,7 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
-import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.plasma.plasma5support as P5Support
 import org.kde.kirigami as Kirigami
@@ -15,22 +15,54 @@ PlasmoidItem {
     toolTipMainText: "Alan-OS"
     toolTipSubText: ""
 
+    readonly property string wallpaperStatusCommand: "sh -c '"
+        + "if command -v wallpaper-span >/dev/null || [ -x \"$HOME/.local/bin/wallpaper-span\" ]; then "
+        + "printf \"available \"; systemctl --user is-enabled wallpaper-span.timer 2>/dev/null || :; "
+        + "fi'"
+    readonly property string nextWallpaperCommand: "sh -c '"
+        + "span=$(command -v wallpaper-span) || span=\"$HOME/.local/bin/wallpaper-span\"; "
+        + "exec \"$span\" next'"
+    readonly property string pauseRotationCommand: "systemctl --user disable --now wallpaper-span.timer"
+    readonly property string resumeRotationCommand: "systemctl --user enable --now wallpaper-span.timer"
+    property bool wallpaperAvailable: false
+    property bool rotationAvailable: false
+    property bool rotationEnabled: false
+
     P5Support.DataSource {
         id: exec
         engine: "executable"
         connectedSources: []
-        onNewData: (source) => disconnectSource(source)
+        onNewData: (source, data) => {
+            disconnectSource(source);
+            if (source === root.wallpaperStatusCommand) {
+                const result = (data.stdout || "").trim().split(/\s+/);
+                root.wallpaperAvailable = result[0] === "available";
+                root.rotationAvailable = ["enabled", "enabled-runtime", "disabled"].includes(result[1]);
+                root.rotationEnabled = root.rotationAvailable && result[1] !== "disabled";
+            } else if (source === root.pauseRotationCommand || source === root.resumeRotationCommand) {
+                Qt.callLater(root.refreshWallpaperStatus);
+                if (data["exit code"] !== 0)
+                    root.act("notify-send 'Alan-OS' 'Could not change wallpaper rotation.'");
+            } else if (source === root.nextWallpaperCommand && data["exit code"] !== 0) {
+                root.act("notify-send 'Alan-OS' 'Could not apply the next spanning wallpaper. Check that all displays are connected.'");
+            }
+        }
         function run(cmd) { connectSource(cmd) }
     }
 
     function act(cmd) { exec.run(cmd) }
+    function refreshWallpaperStatus() { act(wallpaperStatusCommand) }
+    Component.onCompleted: refreshWallpaperStatus()
 
     fullRepresentation: MouseArea {
         id: button
         Layout.minimumWidth: height * 1.25
         Layout.preferredWidth: height * 1.25
         hoverEnabled: true
-        onPressed: menu.openRelative()
+        onPressed: {
+            root.refreshWallpaperStatus();
+            menu.openRelative();
+        }
 
         Rectangle {   // soft pill behind the logo while the menu is open or hovered
             anchors.centerIn: parent
@@ -64,6 +96,24 @@ PlasmoidItem {
                 onClicked: root.act("systemsettings") }
             PlasmaExtras.MenuItem { text: "Software…"; icon: "system-software-install"
                 onClicked: root.act("sh -c 'command -v cachyos-pi >/dev/null && exec cachyos-pi; command -v plasma-discover >/dev/null && exec plasma-discover; exec systemsettings'") }
+            PlasmaExtras.MenuItem {
+                text: "Arrange Workspace"
+                icon: "preferences-system-windows"
+                onClicked: root.act("qdbus6 org.kde.KWin /component/kwin invokeShortcut 'Alan-OS Arrange Workspace'")
+            }
+            PlasmaExtras.MenuItem { separator: true; visible: root.wallpaperAvailable }
+            PlasmaExtras.MenuItem {
+                text: "Next Wallpaper"
+                icon: "preferences-desktop-wallpaper"
+                visible: root.wallpaperAvailable
+                onClicked: root.act(root.nextWallpaperCommand)
+            }
+            PlasmaExtras.MenuItem {
+                text: root.rotationEnabled ? "Pause Rotation" : "Resume Rotation"
+                icon: root.rotationEnabled ? "media-playback-pause" : "media-playback-start"
+                visible: root.wallpaperAvailable && root.rotationAvailable
+                onClicked: root.act(root.rotationEnabled ? root.pauseRotationCommand : root.resumeRotationCommand)
+            }
             PlasmaExtras.MenuItem { separator: true }
             PlasmaExtras.MenuItem { text: "Force Quit…  (click a window)"; icon: "process-stop"
                 onClicked: root.act("qdbus6 org.kde.KWin /KWin org.kde.KWin.killWindow") }

@@ -21,7 +21,7 @@ PlasmoidItem {
     }
 
     Plasmoid.icon: awake ? "caffeine-cup-full" : "caffeine-cup-empty"
-    Plasmoid.status: PlasmaCore.Types.ActiveStatus
+    Plasmoid.status: awake ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.PassiveStatus
     toolTipMainText: manual ? "Staying awake" : (awake ? "Kept awake by an app" : "Sleep allowed")
     toolTipSubText: manual ? "Sleep and screen locking are paused. Click to allow them again."
                            : (awake ? "An app is blocking sleep right now. Click to keep the PC awake after it stops too."

@@ -25,11 +25,12 @@ git clone https://github.com/EvalAlan/alan-os.git && cd alan-os
 ## Install / re-apply
 
 ```sh
-./install.sh            # build, install and apply; keeps your current panels
-./install.sh --layout   # also rebuild menu bars + dock from the theme layout (asks first)
-./install.sh --light    # use Alan-OS Light (tinted slate-blue light mode)
-./install.sh --check    # list missing packages
-./install.sh --uninstall   # remove Alan-OS and put back what you had (setup/uninstall.sh --dry-run to preview)
+./install.sh                  # build, install and apply, keeping your current panels
+./install.sh --layout         # also rebuild the menu bars and dock after confirmation
+./install.sh --light          # use Alan-OS Light
+./install.sh --check          # list missing packages
+./install.sh --restore-panels # restore the original panels and keep the theme installed
+./install.sh --uninstall      # remove Alan-OS and restore prior settings
 ```
 
 Afterwards **Alan-OS** also appears in System Settings → Colors & Themes → Global Theme.
@@ -41,6 +42,11 @@ Edit `palette.env` (dark) or `palette-light.env` (light): bar colour, accent, do
 The Control Centre (Flex Hub) dark-mode switch flips between Alan-OS and Alan-OS Light.
 `TOP_BAR_OPACITY` sets how much each screen's wallpaper tints its menu bar (lower = more colour). Then run `./install.sh` (or `./install.sh --light`). Both variants also appear as Global Themes, and Plasma's light/dark switching is pointed at them.
 
+The default tray keeps Power visible and shows Stay Awake while sleep is blocked. Clipboard, media,
+volume, Bluetooth, brightness and display controls are available from the tray's expand arrow.
+The Alan-OS logo menu shows **Next Wallpaper** when `wallpaper-span` is available, and
+**Pause Rotation** / **Resume Rotation** when the optional `wallpaper-span.timer` is installed.
+
 ## What's in it
 
 | Path | What |
@@ -51,7 +57,7 @@ The Control Centre (Flex Hub) dark-mode switch flips between Alan-OS and Alan-OS
 | `src/colors.py` | Alan-OS colour scheme generated from Breeze Dark |
 | `src/terminals.py`, `setup/terminal-colors.sh` | matching colours for Ghostty, Konsole, kitty and Alacritty (Ghostty follows light/dark); `setup/terminal-colors.sh undo` |
 | Power in the tray | always shown, so the power profile (Power Saver / Balanced / Performance) is one click away |
-| `setup/crystal-dock/alanos-dock.service` | runs Crystal Dock as a user service that restarts it, since it quits when its monitor disconnects (sleep, input switch, KVM) |
+| `setup/crystal-dock/alanos-dock.service` | restarts Crystal Dock if it quits. A KWin script refreshes the dock's screen assignment when monitors disconnect or return |
 | `setup/crystal-dock/build-patched.sh` | optional: rebuilds Crystal Dock (AUR) with a small patch so its Applications menu opens above the dock instead of covering it |
 | `widgets/org.alanos.awake` | Stay Awake: a coffee cup in the tray. Click it to stop sleep and screen locking (e.g. while an AI agent or a download runs), click again to allow them. Uses Plasma's own sleep block |
 | `src/popups.py` | popups, notifications, volume/brightness OSDs and tooltips in rounded slate glass like the dock (`DIALOG_OPACITY`, `DIALOG_RADIUS`) |
@@ -70,12 +76,17 @@ The Control Centre (Flex Hub) dark-mode switch flips between Alan-OS and Alan-OS
 
 ```sh
 ./install.sh --uninstall          # asks before restoring panels saved by --layout
+./install.sh --restore-panels     # only restore panels, keep the theme installed
 setup/uninstall.sh --dry-run      # show what it would do
 ```
 
 It undoes the optional extras too (Omarchy keys, Mac-style keys, Crystal Dock autostart), removes the
 Alan-OS themes and menu widget, and restores the settings Alan-OS changed. Bundled third-party widgets and
 `~/.config/alanos` are kept.
+
+The first confirmed `--layout` saves the original panels under
+`${XDG_STATE_HOME:-$HOME/.local/state}/alanos/panels-original`. Later rebuilds keep this snapshot.
+Panel restoration preserves desktop wallpaper and widgets, and saves the current panel configuration before restoring.
 
 The lock screen is Plasma's own and picks up the Alan-OS colours automatically. The login screen depends on
 your display manager; with SDDM, System Settings → Login Screen → "Apply Plasma Settings" copies the colours
@@ -88,7 +99,22 @@ and wallpaper over.
 | Meta+Space | search (KRunner) |
 | Meta+Shift+3 / 4 / 5 | screenshot: screen / area / Spectacle |
 | Meta+Print | screenshot window |
+| Meta+Alt+Return / Meta+Alt+keypad Enter | arrange the workspace or toggle Herdr |
 | top-left corner | window overview |
+
+**Arrange Workspace** puts browser windows on the left, Herdr and editors in the center, and chat
+and documents on the right. You can also run it from the Alan-OS logo menu. When Herdr is already
+on the center display, the same action maximizes and focuses it, or minimizes it if it's already
+maximized and focused. When arranging windows, an open editor shares the center with Herdr and
+gets 60% of the available width. Another open terminal can fill Herdr's slot if Herdr is closed
+or minimized on another display. When a side display is unavailable, its windows share the center.
+The shortcut arranges matching windows already open on the current desktop and activity.
+Repeated windows in the same category share one slot. See KWin Scripts in System Settings to disable it.
+To customize matching, set `BrowserApps`, `EditorApps`, `PreferredTerminalApps`, `TerminalApps`,
+or `ChatAndDocsApps` under `[Script-alanos_workspace]` in `~/.config/kwinrc`. Use comma-separated
+app IDs. A trailing `*` matches a prefix, as in `libreoffice*`.
+Set `CenterOutput` to pin the center to a named output.
+Reload the script after editing those settings.
 
 ## Notes
 
@@ -109,6 +135,7 @@ setup/crystal-dock.sh --undo    # back to the Plasma dock
 Zoom size and colours: `setup/crystal-dock/appearance.conf` (`maximumIconSize`, `backgroundColor2D`).
 Pinned apps and screen: `launchers=` and `screen=` in `~/.config/crystal-dock/KDE/panel_1.conf` (the launchers
 value must stay in quotes). The script only writes that file the first time, so your pins are kept.
+The dock reloads its configured screen when the set of connected displays changes.
 
 ## Omarchy-style shortcuts (optional)
 

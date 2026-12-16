@@ -109,6 +109,7 @@ LAUNCH = [e for e in LAUNCH if e[3]]
 EXISTING = [
     ("Meta / Meta+Space", "Search and launch apps"), ("Meta+Shift+3 / 4 / 5", "Screenshot: screen / area / tool"),
     ("Meta+Print", "Screenshot window"), ("Top-left corner", "Window overview"),
+    ("Meta+Alt+Return / Meta+Alt+keypad Enter", "Arrange workspace or toggle Herdr"),
     ("Meta+. ", "Emoji picker (KDE default)"),
     ("Super+C / V / X / A", "Copy / paste / cut / select all (Mac-style, keyd)"),
     ("Super+Z / Shift+Z", "Undo / redo"), ("Super+S / O / N / P / F / R", "Save / open / new / print / find / reload"),

@@ -54,5 +54,6 @@ sc org.kde.spectacle.desktop RectangularRegionScreenShot "Meta+Shift+4"
 sc org.kde.spectacle.desktop _launch "Meta+Shift+5	Print"
 sc org.kde.spectacle.desktop ActiveWindowScreenShot "Meta+Print"
 
+qdbus6 org.kde.KWin /Scripting unloadScript alanos_workspace >/dev/null 2>&1 || true
 qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
 echo "KWin and desktop settings applied."

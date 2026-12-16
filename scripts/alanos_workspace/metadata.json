@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Id": "alanos_workspace",
+        "Name": "Alan-OS Workspace Layout",
+        "Description": "Arrange your browser, editor, terminal and communication windows across connected displays",
+        "Icon": "preferences-system-windows",
+        "License": "GPL-3.0-or-later",
+        "EnabledByDefault": false
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}
