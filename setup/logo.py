@@ -1,105 +1,180 @@
 #!/usr/bin/env python3
-"""Pick the logo for the Alan-OS menu and startup splash, in one colour like the Apple logo.
+"""Install the distribution logo, with KDE and generic launcher fallbacks."""
+import base64
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+from tempfile import TemporaryDirectory
 
-Order: ~/.config/alanos/logo.svg (or .png) > CachyOS (bundled) > your distro's logo (LOGO= in
-/etc/os-release) > the KDE Plasma logo. Run by ./install.sh after it copies the widgets and themes.
-Needs rsvg-convert and ImageMagick (magick) for anything but the bundled CachyOS logo.
-"""
-import base64, glob, os, shutil, subprocess, sys, tempfile
-
-HOME = os.path.expanduser("~")
-DATA = os.environ.get("XDG_DATA_HOME", f"{HOME}/.local/share")
-CFG = os.environ.get("XDG_CONFIG_HOME", f"{HOME}/.config")
-LIGHT, DARK = "#f1f5f9", "#1e293b"
+HOME = Path.home()
+DATA = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share")
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "alanos"
+REPO = Path(__file__).resolve().parents[1]
+LAUNCHER = REPO / "assets/launcher-fallback.svg"
+IMAGE_MAGICK = shutil.which("magick") or shutil.which("convert")
 SIZE = 256
-# where each colour goes
-TARGETS = {
-    LIGHT: [f"{DATA}/plasma/plasmoids/org.alanos.menu/contents/images/logo-white.svg",
-            f"{DATA}/plasma/look-and-feel/org.alanos.desktop/contents/splash/images/logo-white.svg"],
-    DARK: [f"{DATA}/plasma/plasmoids/org.alanos.menu/contents/images/logo-dark.svg",
-           f"{DATA}/plasma/look-and-feel/org.alanos.light.desktop/contents/splash/images/logo-dark.svg"],
-}
+
+ICON_NAMES = (
+    "start-here", "start-here-kde", "start-here-kde-plasma", "distributor-logo",
+    "start-here-symbolic", "start-here-kde-symbolic", "start-here-kde-plasma-symbolic",
+    "distributor-logo-symbolic",
+)
+
 
 def os_release():
-    info = {}
-    path = os.environ.get("ALANOS_OS_RELEASE", "/etc/os-release")   # override for testing
-    for line in open(path) if os.path.exists(path) else []:
-        if "=" in line:
-            k, v = line.rstrip("\n").split("=", 1)
-            info[k] = v.strip('"')
-    return info
+    override = os.environ.get("ALANOS_OS_RELEASE")
+    paths = [Path(override)] if override else [Path("/etc/os-release"), Path("/usr/lib/os-release")]
+    for path in paths:
+        if not path.is_file():
+            continue
+        values = {}
+        for line in path.read_text().splitlines():
+            key, separator, value = line.partition("=")
+            if separator and key in {"ID", "NAME", "LOGO"}:
+                try:
+                    fields = shlex.split(value, comments=True)
+                except ValueError:
+                    continue
+                if fields:
+                    values[key] = " ".join(fields)
+        return values
+    return {}
+
 
 def find_icon(name):
-    if not name:
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", name):
         return None
-    pats = [f"/usr/share/pixmaps/{name}.svg", f"/usr/share/icons/hicolor/scalable/*/{name}.svg",
-            f"/usr/share/icons/{name}.svg", f"/usr/share/pixmaps/{name}.png",
-            f"/usr/share/icons/hicolor/*/*/{name}.png"]
-    for p in pats:
-        hits = sorted(glob.glob(p), key=lambda f: os.path.getsize(f), reverse=True)
-        if hits:
-            return hits[0]
+
+    system_roots = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
+    roots = [DATA, *(Path(path) for path in system_roots.split(":") if path)]
+    for root in roots:
+        for ext in ("svg", "png"):
+            filename = f"{name}.{ext}"
+            for relative in (f"pixmaps/{filename}", f"icons/{filename}"):
+                direct = root / relative
+                if direct.is_file():
+                    return direct
+
+            # Prefer the distro's unthemed artwork over copies in third-party themes.
+            icon_root = root / "icons"
+            for pattern in (f"hicolor/scalable/*/{filename}", f"hicolor/*/*/{filename}", f"*/*/*/{filename}"):
+                for hit in sorted(icon_root.glob(pattern)):
+                    theme = hit.relative_to(icon_root).parts[0]
+                    if theme.startswith(("AlanOS", "WhiteSur")):
+                        continue
+                    if hit.is_file():
+                        return hit
     return None
+
 
 def source():
     for ext in ("svg", "png"):
-        p = f"{CFG}/alanos/logo.{ext}"
-        if os.path.exists(p):
-            return p, "your logo"
+        custom = CONFIG / f"logo.{ext}"
+        if custom.is_file():
+            return custom, "custom"
+
     info = os_release()
-    if info.get("ID") == "cachyos":
-        return None, "CachyOS"
-    name = info.get("LOGO", "")
-    for n in (name, f"{name}-logo" if name else "", f"{info.get('ID', '')}-logo", "distributor-logo"):
-        p = find_icon(n)
-        if p:
-            return p, info.get("NAME", "your distro")
-    for p in sorted(glob.glob("/usr/share/icons/breeze*/places/*/start-here-kde-plasma.svg"), reverse=True):
-        return p, "KDE Plasma"
-    return None, "CachyOS (nothing else found)"
+    distro = info.get("ID", "")
+    for name in (info.get("LOGO", ""), f"{distro}-logo" if distro else "", distro):
+        icon = find_icon(name)
+        if icon:
+            return icon, info.get("NAME", "distribution")
+    if distro == "cachyos":
+        return REPO / "assets/cachyos.svg", "CachyOS"
 
-def magick(*args, **kw):
-    return subprocess.run(["magick", *args], capture_output=True, check=True, **kw).stdout
+    kde_logo = find_icon("start-here-kde-plasma")
+    return (kde_logo, "KDE Plasma") if kde_logo else (LAUNCHER, "generic launcher")
 
-def mono(src, colour, d):
-    png = f"{d}/src.png"
-    if src.endswith(".svg"):
-        subprocess.run(["rsvg-convert", "-a", "-w", str(SIZE), "-h", str(SIZE), src, "-o", png], check=True)
+
+def magick(*args):
+    return subprocess.run([IMAGE_MAGICK, *args], capture_output=True, check=True).stdout
+
+
+def rasterize(src, dest):
+    converter = shutil.which("rsvg-convert") if src.suffix == ".svg" else None
+    if converter:
+        subprocess.run([converter, "-a", "-w", str(SIZE), "-h", str(SIZE), src, "-o", dest], check=True)
     else:
-        magick(src, "-resize", f"{SIZE}x{SIZE}", png)
-    # Logos with light details on a coloured shape (e.g. a white letter in a blue circle) keep those
-    # details as see-through cut-outs; all-white logos are used as they are.
+        magick(src, "-resize", f"{SIZE}x{SIZE}", dest)
+
+
+def embedded_png(data):
+    encoded = base64.b64encode(data).decode()
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+        f'width="{SIZE}" height="{SIZE}" viewBox="0 0 {SIZE} {SIZE}">'
+        f'<image width="{SIZE}" height="{SIZE}" xlink:href="data:image/png;base64,{encoded}"/></svg>\n'
+    )
+
+
+def monochrome(png, colour):
+    args = [png]
+    # Light lettering on a colored field becomes a cutout in the menu icon.
     opaque = float(magick(png, "-alpha", "extract", "-threshold", "50%", "-format", "%[fx:mean]", "info:"))
     light = float(magick(png, "(", "+clone", "-alpha", "off", "-colorspace", "HSL", "-channel", "B",
                          "-separate", "+channel", "-threshold", "85%", ")", "(", "-clone", "0", "-alpha",
                          "extract", "-threshold", "50%", ")", "-delete", "0", "-compose", "multiply",
                          "-composite", "-format", "%[fx:mean]", "info:"))
-    cut = opaque > 0 and light / opaque < 0.6
-    args = [png]
-    if cut:
+    if opaque > 0 and light / opaque < 0.6:
         args += ["-channel", "A", "-fx", "lightness < 0.85 ? a : 0", "+channel"]
-    args += ["-fill", colour, "-colorize", "100", "-trim", "+repage", "-gravity", "center",
-             "-background", "none", "-extent", f"{SIZE}x{SIZE}", "png:-"]
-    data = base64.b64encode(magick(*args)).decode()
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
-            f'width="{SIZE}" height="{SIZE}" viewBox="0 0 {SIZE} {SIZE}">'
-            f'<image width="{SIZE}" height="{SIZE}" xlink:href="data:image/png;base64,{data}"/></svg>\n')
+    args += ["-fill", colour, "-colorize", "100", "-trim", "+repage"]
+    args += ["-gravity", "center", "-background", "none", "-extent", f"{SIZE}x{SIZE}", "png:-"]
+    return embedded_png(magick(*args))
+
+
+def install(src):
+    plasma = DATA / "plasma"
+    menu = plasma / "plasmoids/org.alanos.menu/contents/images"
+
+    if src == LAUNCHER:
+        svg = LAUNCHER.read_text()
+        dark = svg.replace("#1fc9b3", "#f1f5f9")
+        light = svg.replace("#1fc9b3", "#1e293b")
+    else:
+        with TemporaryDirectory() as directory:
+            png = Path(directory) / "logo.png"
+            rasterize(src, png)
+            dark = monochrome(png, "#f1f5f9")
+            light = monochrome(png, "#1e293b")
+    choices = (
+        ("AlanOS", "org.alanos.desktop", "logo-white.svg", dark),
+        ("AlanOSLight", "org.alanos.light.desktop", "logo-dark.svg", light),
+    )
+
+    for theme, package, filename, svg in choices:
+        splash = plasma / "look-and-feel" / package / "contents/splash/images"
+        for target in (menu / filename, splash / filename):
+            if target.parent.is_dir():
+                target.write_text(svg)
+
+        icons = DATA / "icons" / theme / "places/scalable"
+        if icons.is_dir():
+            for name in ICON_NAMES:
+                for ext in ("png", "svg"):
+                    (icons / f"{name}.{ext}").unlink(missing_ok=True)
+                if name.endswith("-symbolic"):
+                    (icons / f"{name}.svg").write_text(svg)
+                else:
+                    shutil.copyfile(src, icons / f"{name}{src.suffix}")
+
 
 def main():
-    src, label = source()
-    if src is None:
-        print(f"Logo: {label}.")
-        return
-    if not (shutil.which("magick") and (shutil.which("rsvg-convert") or not src.endswith(".svg"))):
-        print(f"Logo: keeping the bundled one (install imagemagick and librsvg to use the {label} logo).")
-        return
-    with tempfile.TemporaryDirectory() as d:
-        for colour, paths in TARGETS.items():
-            svg = mono(src, colour, d)
-            for p in paths:
-                if os.path.isdir(os.path.dirname(p)):
-                    open(p, "w").write(svg)
-    print(f"Logo: {label} ({src}).")
+    if not IMAGE_MAGICK:
+        raise SystemExit("Alan-OS branding needs ImageMagick (magick or convert).")
+    src, name = source()
+    try:
+        install(src)
+    except (OSError, subprocess.CalledProcessError) as error:
+        if src == LAUNCHER:
+            raise
+        print(f"Could not render the {name} logo ({error}). Using the generic launcher.")
+        install(LAUNCHER)
+        name = "generic launcher"
+    print(f"Logo: {name}.")
+
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

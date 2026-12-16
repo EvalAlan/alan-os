@@ -2,6 +2,23 @@
 # so ./install.sh --uninstall can put it back.
 ALANOS_STATE=${XDG_STATE_HOME:-$HOME/.local/state}/alanos
 ALANOS_BACKUP=$ALANOS_STATE/config-backup.tsv
+ALANOS_CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}
+ALANOS_DATA=${XDG_DATA_HOME:-$HOME/.local/share}
+ALANOS_SETUP=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
+alanos_qdbus() { "$ALANOS_SETUP/qt-dbus" "$@"; }
+
+system_asset() {
+  local root roots
+  IFS=: read -r -a roots <<< "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+  for root in "${roots[@]}"; do
+    if [[ $root == /* && -e $root/$1 ]]; then
+      printf '%s\n' "$root/$1"
+      return
+    fi
+  done
+  return 1
+}
 
 _groups() { local IFS=/; local g; for g in $1; do printf '%s\0' --group "$g"; done; }
 

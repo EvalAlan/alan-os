@@ -12,7 +12,7 @@ run() { if ((DRY)); then printf '    would run: %s\n' "$*"; else "$@"; fi; }
 ask() { ((YES || DRY)) && return 0; local a; read -r -p "$1 [Y/n] " a; [[ $a != [nN]* ]]; }
 get() { kreadconfig6 --file "$1" --group "$2" --key "$3"; }
 set_() { run kwriteconfig6 --file "$1" --group "$2" --key "$3" "$4"; }
-D=${XDG_DATA_HOME:-$HOME/.local/share}
+D=$ALANOS_DATA
 ((DRY)) && echo "Dry run: nothing will be changed."
 echo "Removing Alan-OS..."
 
@@ -89,8 +89,8 @@ run rm -rf "$D/plasma/desktoptheme/AlanOS" "$D/plasma/desktoptheme/AlanOSLight" 
   "$D/aurorae/themes/AlanOS" "$D/aurorae/themes/AlanOSLight" "$D/kwin/effects/alanos_dockzoom" "$D/icons/AlanOS" "$D/icons/AlanOSLight" \
   "$D/kwin/scripts/alanos_workspace" "$D/kwin/scripts/alanos_dockrecovery" "$D/alanos" \
   ~/.local/bin/alanos-keys ~/.local/bin/alanos-toggle-bar ~/.local/bin/alanos-toggle-idle \
-  ~/.config/systemd/user/plasma-krunner.service.d/alanos-size.conf \
-  ~/.config/plasma-workspace/env/appmenu-gtk.sh
+  "$ALANOS_CONFIG/systemd/user/plasma-krunner.service.d/alanos-size.conf" \
+  "$ALANOS_CONFIG/plasma-workspace/env/appmenu-gtk.sh"
 
 # 5. Panels without a restore: take the Alan-OS menu out (and give back a dock if Crystal Dock was it)
 JS='panels().forEach(function (p) { p.widgets("org.alanos.menu").forEach(function (w) { w.remove(); }); });'
@@ -101,7 +101,7 @@ if ((RESTORED)); then
   run systemctl --user restart plasma-plasmashell
 else
   echo "- panels: removing the Alan-OS menu from them"
-  run qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$JS"
+  run alanos_qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$JS"
   run rm -rf "$D/plasma/plasmoids/org.alanos.menu" "$D/plasma/plasmoids/org.alanos.awake"
   run systemctl --user restart plasma-plasmashell
 fi
@@ -109,9 +109,9 @@ fi
 # 6. Reload
 run systemctl --user daemon-reload
 run systemctl --user restart plasma-krunner
-run qdbus6 org.kde.KWin /Scripting unloadScript alanos_workspace
-run qdbus6 org.kde.KWin /Scripting unloadScript alanos_dockrecovery
-run qdbus6 org.kde.KWin /KWin reconfigure
+run alanos_qdbus org.kde.KWin /Scripting unloadScript alanos_workspace
+run alanos_qdbus org.kde.KWin /Scripting unloadScript alanos_dockrecovery
+run alanos_qdbus org.kde.KWin /KWin reconfigure
 
 cat <<EOF
 Alan-OS removed. Log out and back in to finish (fonts, shortcuts, splash).

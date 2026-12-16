@@ -7,14 +7,14 @@
 | ![Desktop](docs/screenshots/01-desktop.jpg) | ![Search](docs/screenshots/03-search.jpg) | ![Light variant](docs/screenshots/04-light.jpg) |
 
 
-A macOS-inspired look for KDE Plasma 6 on CachyOS: slate glass menu bars and dock,
-a teal accent from the CachyOS logo, dot indicators under running apps, and a menu bar
-on every screen. Light and dark variants, plus optional Omarchy-style and Mac-style shortcuts.
+A macOS-inspired look for KDE Plasma 6 on Linux with slate glass menu bars and dock,
+a teal accent, dot indicators under running apps, and a menu bar on every screen.
+Light and dark variants, plus optional Omarchy-style and Mac-style shortcuts.
 
-Made on CachyOS and tested on Plasma 6.8 with Wayland; works on other Plasma 6 distros too. The menu
-shows your distro's logo in one colour (CachyOS's is bundled; others are made from `LOGO=` in
-`/etc/os-release`, falling back to the KDE logo). To use your own, save it as `~/.config/alanos/logo.svg`
-(or `.png`) and run `./install.sh` again. The package check and optional extras assume pacman/paru.
+Alan-OS targets KDE Plasma 6 with KWin in a systemd user session. The desktop was tested on
+CachyOS with Plasma 6.8 and Wayland. The dependency check and theme build also passed in a
+Debian 13 container. You’ll need the Plasma and Breeze assets, the Qt D-Bus client, Python 3,
+and ImageMagick 6 or 7. Some widgets and effects depend on the installed Plasma release.
 
 ```sh
 git clone https://github.com/EvalAlan/alan-os.git && cd alan-os
@@ -28,7 +28,7 @@ git clone https://github.com/EvalAlan/alan-os.git && cd alan-os
 ./install.sh                  # build, install and apply, keeping your current panels
 ./install.sh --layout         # also rebuild the menu bars and dock after confirmation
 ./install.sh --light          # use Alan-OS Light
-./install.sh --check          # list missing packages
+./install.sh --check          # check requirements without installing
 ./install.sh --restore-panels # restore the original panels and keep the theme installed
 ./install.sh --uninstall      # remove Alan-OS and restore prior settings
 ```
@@ -47,6 +47,10 @@ volume, Bluetooth, brightness and display controls are available from the tray's
 The Alan-OS logo menu shows **Next Wallpaper** when `wallpaper-span` is available, and
 **Pause Rotation** / **Resume Rotation** when the optional `wallpaper-span.timer` is installed.
 
+Alan-OS uses your distribution’s logo in the menu, in the splash screen, and on Crystal Dock’s
+launcher. If the distro logo is unavailable, it uses KDE Plasma’s icon or a generic launcher icon.
+To use your own logo, save it as `~/.config/alanos/logo.png` or `logo.svg`, then run `./install.sh`.
+
 ## What's in it
 
 | Path | What |
@@ -61,11 +65,11 @@ The Alan-OS logo menu shows **Next Wallpaper** when `wallpaper-span` is availabl
 | `setup/crystal-dock/build-patched.sh` | optional: rebuilds Crystal Dock (AUR) with a small patch so its Applications menu opens above the dock instead of covering it |
 | `widgets/org.alanos.awake` | Stay Awake: a coffee cup in the tray. Click it to stop sleep and screen locking (e.g. while an AI agent or a download runs), click again to allow them. Uses Plasma's own sleep block |
 | `src/popups.py` | popups, notifications, volume/brightness OSDs and tooltips in rounded slate glass like the dock (`DIALOG_OPACITY`, `DIALOG_RADIUS`) |
-| `src/icons.py` | Alan-OS icon theme: WhiteSur's rounded icons with slate folders (needs `whitesur-icon-theme`; otherwise Breeze icons). The WhiteSur cursor is used when installed |
+| `src/icons.py` | Alan-OS icon theme based on Breeze or WhiteSur when installed. WhiteSur folders are recolored slate and the WhiteSur cursor is optional |
 | `src/aurorae.py` | window decoration: title bar in the window colour, soft shadow, red/amber/green buttons on the left |
 | `lookandfeel/*/contents/splash` | startup splash: logo on slate with a thin progress bar |
 | `effects/alanos_dockzoom` | KWin effect: apps grow out of the dock when they open, quick shrink-and-fade on close (replaces Scale) |
-| `setup/logo.py` | picks the menu and splash logo: yours, CachyOS, your distro's, or KDE's |
+| `setup/logo.py` | installs the chosen branding for the menu, splash, and icon theme |
 | `setup/lib.sh`, `setup/uninstall.sh` | every setting Alan-OS changes is remembered first, so uninstall can put it back |
 | `build.sh` | generates `build/` (Plasma theme `AlanOS`, colour scheme `AlanOS`) from the system Breeze files |
 | `lookandfeel/org.alanos.desktop` | Global Theme: defaults + panel layout (`contents/layouts/…-layout.js`) |
@@ -126,9 +130,11 @@ Reload the script after editing those settings.
 Plasma's own dock can't zoom icons on hover, so Alan-OS can use Crystal Dock instead,
 styled to match (flat slate glass, teal dot for the active app, 48 → 84 px zoom):
 
+Install Crystal Dock for your distribution first. On Arch-based systems, `crystal-dock-git` is
+available from the AUR.
+
 ```sh
-paru -S crystal-dock-git        # the -bin build can't load CachyOS's Qt
-setup/crystal-dock.sh           # install config, swap out the Plasma dock, start at login (Plasma only)
+setup/crystal-dock.sh           # apply the config and start Crystal Dock in Plasma
 setup/crystal-dock.sh --undo    # back to the Plasma dock
 ```
 

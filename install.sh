@@ -3,7 +3,7 @@
 #   ./install.sh            build, install, apply colours/theme/settings (keeps your panels)
 #   ./install.sh --layout   also rebuild the menu bars and dock from the theme layout
 #   ./install.sh --light    use Alan-OS Light (default is the dark variant)
-#   ./install.sh --check    only list missing packages
+#   ./install.sh --check    check requirements without installing
 #   ./install.sh --restore-panels  restore saved panels without uninstalling the theme
 #   ./install.sh --uninstall  remove Alan-OS and put back what was there before
 set -euo pipefail
@@ -16,26 +16,31 @@ for a in "$@"; do case "$a" in
   --uninstall) exec ./setup/uninstall.sh ;;
   *) echo "unknown option: $a"; exit 2 ;; esac; done
 
-missing=()
-if ! command -v pacman >/dev/null; then
-  echo "Not an Arch-based system: skipping the package check. Recommended: kdeplasma-addons, spectacle,"
-  echo "  appmenu-gtk-module, KDE-Rounded-Corners (KWin effect), Inter font, ImageMagick, librsvg."
-else
-for p in plasma-desktop kdeplasma-addons spectacle appmenu-gtk-module kwin-effect-rounded-corners-git; do
-  pacman -Q "$p" >/dev/null 2>&1 || missing+=("$p")
+required=()
+for cmd in python3 gzip plasmashell kreadconfig6 kwriteconfig6 plasma-apply-colorscheme plasma-apply-desktoptheme systemctl; do
+  command -v "$cmd" >/dev/null || required+=("$cmd")
 done
-for p in whitesur-icon-theme whitesur-cursor-theme-git; do pacman -Q "$p" >/dev/null 2>&1 || missing+=("$p"); done
-for p in imagemagick librsvg; do pacman -Q "$p" >/dev/null 2>&1 || missing+=("$p"); done
+alanos_qdbus --locate >/dev/null 2>&1 || required+=("Qt D-Bus client")
+command -v magick >/dev/null || command -v convert >/dev/null || required+=("ImageMagick")
+system_asset plasma/desktoptheme/default/widgets/panel-background.svgz >/dev/null || required+=("Breeze desktop theme")
+for scheme in BreezeDark BreezeLight; do
+  system_asset "color-schemes/$scheme.colors" >/dev/null || required+=("$scheme color scheme")
+done
+if ((${#required[@]})); then
+  printf 'Missing required components:\n' >&2
+  printf '  %s\n' "${required[@]}" >&2
+  exit 1
 fi
-fonts=$(fc-list : family); grep -qi '^Inter' <<<"$fonts" || missing+=("inter-font")
-if ((${#missing[@]})); then
-  echo "Missing (optional but recommended): ${missing[*]}"
-  echo "  rounded corners: the AUR package kwin-effect-rounded-corners-git matches the installed KWin best"
+if ((CHECK)); then
+  printf 'Required components found.\n'
+  for cmd in rsvg-convert spectacle fc-list; do
+    command -v "$cmd" >/dev/null || printf 'Optional utility missing: %s\n' "$cmd"
+  done
+  exit 0
 fi
-((CHECK)) && exit 0
 
 ./build.sh
-D=~/.local/share
+D=$ALANOS_DATA
 mkdir -p "$D/plasma/desktoptheme" "$D/color-schemes" "$D/plasma/look-and-feel" "$D/plasma/plasmoids"
 for t in build/plasma/desktoptheme/*/; do rm -rf "$D/plasma/desktoptheme/$(basename "$t")"; cp -r "$t" "$D/plasma/desktoptheme/"; done
 cp build/color-schemes/*.colors "$D/color-schemes/"
@@ -52,20 +57,30 @@ for e in effects/*/; do rm -rf "$D/kwin/effects/$(basename "$e")"; cp -r "$e" "$
 mkdir -p "$D/kwin/scripts"
 cp -r scripts/alanos_workspace "$D/kwin/scripts/"
 cfg kwinrc Plugins alanos_workspaceEnabled true
+install -D -m 755 setup/qt-dbus "$D/alanos/bin/qt-dbus"
 python3 -I setup/logo.py
 echo "Installed theme, colours, Global Theme, window decoration, effects and widgets."
 
 if ((LIGHT)); then ID=AlanOSLight; LNF=org.alanos.light.desktop; ICONS=breeze
 else ID=AlanOS; LNF=org.alanos.desktop; ICONS=breeze-dark; fi
-# Rounded macOS-style icons with slate folders when WhiteSur icons are installed
+# Alan-OS branding over WhiteSur or Breeze icons.
 [[ -d build/icons/$ID ]] && ICONS=$ID
 CURSOR=breeze_cursors
-for c in WhiteSur-cursors macOS; do [[ -d /usr/share/icons/$c/cursors || -d ~/.local/share/icons/$c/cursors ]] && { CURSOR=$c; break; }; done
+for c in WhiteSur-cursors macOS; do
+  if [[ -d $D/icons/$c/cursors ]] || system_asset "icons/$c/cursors" >/dev/null; then
+    CURSOR=$c
+    break
+  fi
+done
 remember kdeglobals General ColorScheme; remember plasmarc Theme name
 plasma-apply-colorscheme "$ID"
 plasma-apply-desktoptheme "$ID"
 # Alan-OS window decoration (traffic-light buttons). The v2 Aurorae engine renders sharply on HiDPI.
-AUR=org.kde.kwin.aurorae; [[ -e /usr/lib/qt6/plugins/org.kde.kdecoration3/org.kde.kwin.aurorae.v2.so ]] && AUR=org.kde.kwin.aurorae.v2
+AUR=org.kde.kwin.aurorae
+for plugin in /usr/lib*/qt6/plugins/org.kde.kdecoration3/org.kde.kwin.aurorae.v2.so \
+    /usr/lib/*/qt6/plugins/org.kde.kdecoration3/org.kde.kwin.aurorae.v2.so; do
+  if [[ -f $plugin ]]; then AUR=org.kde.kwin.aurorae.v2; break; fi
+done
 cfg kwinrc org.kde.kdecoration2 library "$AUR"
 cfg kwinrc org.kde.kdecoration2 theme "__aurorae__svg__$ID"
 cfg kwinrc org.kde.kdecoration2 ButtonsOnLeft XIA
@@ -91,10 +106,10 @@ if ((LAYOUT)); then
     systemctl --user restart plasma-plasmashell
     ./setup/panels.sh --backup
     for _ in {1..30}; do
-      qdbus6 org.kde.plasmashell /PlasmaShell >/dev/null 2>&1 && break
+      alanos_qdbus org.kde.plasmashell /PlasmaShell >/dev/null 2>&1 && break
       sleep 0.2
     done
-    qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
+    alanos_qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
       "$(cat lookandfeel/org.alanos.desktop/contents/layouts/org.kde.plasma.desktop-layout.js)"
     echo "Layout applied. Run ./install.sh --restore-panels to restore your original panels."
   fi

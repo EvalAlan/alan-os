@@ -6,8 +6,7 @@ import org.kde.plasma.extras as PlasmaExtras
 import org.kde.plasma.plasma5support as P5Support
 import org.kde.kirigami as Kirigami
 
-// Alan-OS menu: a one-colour distro logo (setup/logo.py picks it) that opens a compact system menu,
-// like the Apple menu on macOS.
+// Alan-OS menu: a compact system menu with the selected logo.
 PlasmoidItem {
     id: root
     preferredRepresentation: fullRepresentation
@@ -51,6 +50,10 @@ PlasmoidItem {
     }
 
     function act(cmd) { exec.run(cmd) }
+    function dbus(args) {
+        act("sh -c 'helper=\"${XDG_DATA_HOME:-$HOME/.local/share}/alanos/bin/qt-dbus\"; "
+            + "if [ -x \"$helper\" ]; then exec \"$helper\" \"$@\"; fi; exec qdbus6 \"$@\"' alanos " + args)
+    }
     function refreshWallpaperStatus() { act(wallpaperStatusCommand) }
     Component.onCompleted: refreshWallpaperStatus()
 
@@ -72,7 +75,7 @@ PlasmoidItem {
             opacity: button.pressed ? 0.18 : (button.containsMouse ? 0.10 : 0)
             Behavior on opacity { NumberAnimation { duration: 120 } }
         }
-        // The logo in one colour (like the Apple logo): light on dark bars, dark on light bars.
+        // Pick the logo variant with suitable contrast for the current bar.
         Image {
             anchors.centerIn: parent
             width: Math.round(parent.height * 0.62); height: width
@@ -99,7 +102,7 @@ PlasmoidItem {
             PlasmaExtras.MenuItem {
                 text: "Arrange Workspace"
                 icon: "preferences-system-windows"
-                onClicked: root.act("qdbus6 org.kde.KWin /component/kwin invokeShortcut 'Alan-OS Arrange Workspace'")
+                onClicked: root.dbus("org.kde.KWin /component/kwin invokeShortcut 'Alan-OS Arrange Workspace'")
             }
             PlasmaExtras.MenuItem { separator: true; visible: root.wallpaperAvailable }
             PlasmaExtras.MenuItem {
@@ -116,19 +119,19 @@ PlasmoidItem {
             }
             PlasmaExtras.MenuItem { separator: true }
             PlasmaExtras.MenuItem { text: "Force Quit…  (click a window)"; icon: "process-stop"
-                onClicked: root.act("qdbus6 org.kde.KWin /KWin org.kde.KWin.killWindow") }
+                onClicked: root.dbus("org.kde.KWin /KWin org.kde.KWin.killWindow") }
             PlasmaExtras.MenuItem { separator: true }
             PlasmaExtras.MenuItem { text: "Sleep"; icon: "system-suspend"
                 onClicked: root.act("systemctl suspend") }
             PlasmaExtras.MenuItem { text: "Restart…"; icon: "system-reboot"
-                onClicked: root.act("qdbus6 org.kde.LogoutPrompt /LogoutPrompt promptReboot") }
+                onClicked: root.dbus("org.kde.LogoutPrompt /LogoutPrompt promptReboot") }
             PlasmaExtras.MenuItem { text: "Shut Down…"; icon: "system-shutdown"
-                onClicked: root.act("qdbus6 org.kde.LogoutPrompt /LogoutPrompt promptShutDown") }
+                onClicked: root.dbus("org.kde.LogoutPrompt /LogoutPrompt promptShutDown") }
             PlasmaExtras.MenuItem { separator: true }
             PlasmaExtras.MenuItem { text: "Lock Screen"; icon: "system-lock-screen"
                 onClicked: root.act("loginctl lock-session") }
             PlasmaExtras.MenuItem { text: "Log Out…"; icon: "system-log-out"
-                onClicked: root.act("qdbus6 org.kde.LogoutPrompt /LogoutPrompt promptLogout") }
+                onClicked: root.dbus("org.kde.LogoutPrompt /LogoutPrompt promptLogout") }
         }
     }
 }

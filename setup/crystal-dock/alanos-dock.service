@@ -6,7 +6,7 @@ After=graphical-session.target plasma-plasmashell.service
 StartLimitIntervalSec=0
 
 [Service]
-ExecStart=/usr/bin/crystal-dock
+ExecStart=/usr/bin/env crystal-dock
 Restart=always
 RestartSec=4
 # apps opened from the dock keep running if the dock restarts

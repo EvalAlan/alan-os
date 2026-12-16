@@ -4,10 +4,13 @@ macOS-style traffic-light buttons on the left.
 
 usage: aurorae.py OUT_DIR THEME_ID "Display Name"   (colours come from the palette env vars)
 """
-import base64, os, subprocess, sys, tempfile
+import base64, os, shutil, subprocess, sys, tempfile
 
 out, theme_id, name = sys.argv[1:4]
 env = os.environ
+MAGICK = shutil.which("magick") or shutil.which("convert")
+if not MAGICK:
+    sys.exit("Building the Alan-OS window decoration requires ImageMagick (magick or convert).")
 DARK = env.get("VARIANT", "dark") == "dark"
 TITLE = env["WINDOW_COLOR"]
 TEXT, TEXT_INACTIVE = ("#e2e8f0", "#64748b") if DARK else ("#1e293b", "#64748b")
@@ -28,7 +31,7 @@ def shadow_png(alpha, sigma, dy):
     s = SCALE
     with tempfile.TemporaryDirectory() as d:
         p = f"{d}/s.png"
-        subprocess.run(["magick", "-size", f"{W*s}x{H*s}", "xc:none",
+        subprocess.run([MAGICK, "-size", f"{W*s}x{H*s}", "xc:none",
             "-fill", f"rgba(0,0,0,{alpha})",
             "-draw", f"roundrectangle {WX0*s},{(WY0+dy)*s} {WX1*s-1},{(WY1+dy)*s-1} {R*s},{R*s}",
             "-channel", "A", "-blur", f"0x{sigma*s}", "+channel",
@@ -39,7 +42,7 @@ def shadow_png(alpha, sigma, dy):
 
 def crop(png_bytes, x, y, w, h):
     s = SCALE
-    r = subprocess.run(["magick", "png:-", "-crop", f"{w*s}x{h*s}+{x*s}+{y*s}", "+repage", "png:-"],
+    r = subprocess.run([MAGICK, "png:-", "-crop", f"{w*s}x{h*s}+{x*s}+{y*s}", "+repage", "png:-"],
                        input=png_bytes, capture_output=True, check=True)
     return base64.b64encode(r.stdout).decode()
 

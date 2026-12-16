@@ -29,13 +29,12 @@ w krunnerrc General FreeFloating true
 w kwinrc ModifierOnlyShortcuts Meta "org.kde.krunner,/App,,toggleDisplay"
 
 # Bigger Spotlight-style search (KRunner scaled 1.25x)
-mkdir -p ~/.config/systemd/user/plasma-krunner.service.d
-cp "$(dirname "$0")/krunner/alanos-size.conf" ~/.config/systemd/user/plasma-krunner.service.d/
+mkdir -p "$ALANOS_CONFIG/systemd/user/plasma-krunner.service.d"
+cp "$(dirname "$0")/krunner/alanos-size.conf" "$ALANOS_CONFIG/systemd/user/plasma-krunner.service.d/"
 systemctl --user daemon-reload
 
 # Inter as the UI font (fonts/ is installed by install.sh)
-fonts=$(fc-list : family)
-if grep -qi '^Inter' <<<"$fonts"; then
+if command -v fc-list >/dev/null && grep -qi '^Inter' <<<"$(fc-list : family)"; then
   w kdeglobals General font "Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
   w kdeglobals General menuFont "Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
   w kdeglobals General toolBarFont "Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
@@ -44,8 +43,8 @@ if grep -qi '^Inter' <<<"$fonts"; then
 fi
 
 # GTK apps put their menus in the top bar
-mkdir -p ~/.config/plasma-workspace/env
-printf '#!/bin/sh\n# Global menu for GTK apps in Plasma only\nexport GTK_MODULES="${GTK_MODULES:+$GTK_MODULES:}appmenu-gtk-module"\n' > ~/.config/plasma-workspace/env/appmenu-gtk.sh
+mkdir -p "$ALANOS_CONFIG/plasma-workspace/env"
+printf '#!/bin/sh\n# Global menu for GTK apps in Plasma only\nexport GTK_MODULES="${GTK_MODULES:+$GTK_MODULES:}appmenu-gtk-module"\n' > "$ALANOS_CONFIG/plasma-workspace/env/appmenu-gtk.sh"
 
 # macOS shortcuts (take effect at next login)
 sc org.kde.krunner.desktop _launch "Meta+Space	Alt+Space	Alt+F2	Search"
@@ -54,6 +53,6 @@ sc org.kde.spectacle.desktop RectangularRegionScreenShot "Meta+Shift+4"
 sc org.kde.spectacle.desktop _launch "Meta+Shift+5	Print"
 sc org.kde.spectacle.desktop ActiveWindowScreenShot "Meta+Print"
 
-qdbus6 org.kde.KWin /Scripting unloadScript alanos_workspace >/dev/null 2>&1 || true
-qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
+alanos_qdbus org.kde.KWin /Scripting unloadScript alanos_workspace >/dev/null 2>&1 || true
+alanos_qdbus org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
 echo "KWin and desktop settings applied."
