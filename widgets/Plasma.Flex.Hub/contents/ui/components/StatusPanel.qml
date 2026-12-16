@@ -57,7 +57,7 @@ Item {
             width: (Plasmoid.configuration.sizeGeneralIcons + Plasmoid.configuration.sizeMarginlIcons)
             height: width
             font.pixelSize: (Plasmoid.configuration.sizeGeneralIcons + Plasmoid.configuration.sizeMarginlIcons)/2
-            text: us.fullName[0]
+            text: us.firstName.charAt(0)
             anchors.centerIn: background
             color: Kirigami.Theme.highlightedTextColor
             horizontalAlignment: Text.AlignHCenter
@@ -69,7 +69,7 @@ Item {
         Kirigami.Heading {
             id: name
             //height: parent.height
-            width: panrent.width - avatar.width - 30
+            width: parent.width - avatar.width - 30
             anchors.left: avatar.right
             anchors.leftMargin: 10
             anchors.top: avatar.top

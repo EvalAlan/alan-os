@@ -16,8 +16,8 @@ QtObject {
     }
 
     property string distroName: KCoreAddons.KOSRelease.prettyName
-    property string fullName: capitalizeFirstLetter(kuser.fullName)
-    property string name: i18n("Hi") + " " + capitalizeFirstLetter(kuser.fullName)
+    readonly property string firstName: capitalizeFirstLetter((kuser.fullName.trim() || kuser.loginName).split(/\s+/)[0])
+    readonly property string name: i18n("Hi") + " " + firstName
     property string urlAvatar: kuser.faceIconUrl
 
 }

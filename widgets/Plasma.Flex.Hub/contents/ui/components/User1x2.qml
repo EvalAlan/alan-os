@@ -25,8 +25,8 @@ Item {
             marginIcons: 0
             circleMask: true
             displayAs: !userInfo.urlAvatar
-            textDisplayAs: userInfo.fullName[0]
-            title: userInfo.fullName
+            textDisplayAs: userInfo.firstName.charAt(0)
+            title: userInfo.name
             sub: userInfo.distroName
             bubble: false
             itemIcon: userInfo.urlAvatar
