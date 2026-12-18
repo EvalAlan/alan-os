@@ -3,15 +3,21 @@
 # it accepts only a regular PNG, JPEG or WebP file inside the caller's
 # ~/Pictures/Wallpapers/spans/ (after resolving links), at most 64 MiB, and writes only
 # DEST/alanos-login.<ext>.
+# It then points Plasma Login Manager at that file in /etc/plasmalogin.conf.
 # Usage: pkexec /usr/local/libexec/alanos-login-wallpaper IMAGE
+#        alanos-login-wallpaper --reset     (as root: forget the wallpaper, used by setup/login.sh undo)
 import os
 import pwd
+import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 DEST = Path("/var/lib/plasmalogin/alanos")
+CONF = Path("/etc/plasmalogin.conf")
+IMAGE_GROUPS = ("Greeter", "Wallpaper", "org.kde.image", "General")
 NAME = "alanos-login"
 MAX_BYTES = 64 << 20
 MAGIC = {".png": (b"\x89PNG\r\n\x1a\n",), ".jpg": (b"\xff\xd8\xff",), ".webp": (b"RIFF",)}
@@ -85,7 +91,34 @@ def install(image: Path, dest_dir: Path, root: Path = None) -> Path:
     return out
 
 
-def main(argv, home: Path = None, dest: Path = DEST) -> int:
+def _kwrite(conf: Path, groups, key, value=None):
+    tool = shutil.which("kwriteconfig6") or "/usr/bin/kwriteconfig6"
+    args = [tool, "--file", str(conf)]
+    for g in groups:
+        args += ["--group", g]
+    args += ["--key", key] + (["--delete"] if value is None else [value])
+    subprocess.run(args, check=True, env={"PATH": "/usr/bin:/bin"})
+
+
+def set_config(image: Path, conf: Path = CONF) -> None:
+    _kwrite(conf, ("Greeter",), "WallpaperPluginId", "org.kde.image")
+    _kwrite(conf, IMAGE_GROUPS, "Image", "file://" + str(image))
+
+
+def reset_config(conf: Path = CONF) -> None:
+    if conf.exists():
+        _kwrite(conf, IMAGE_GROUPS, "Image")
+        _kwrite(conf, ("Greeter",), "WallpaperPluginId")
+
+
+def main(argv, home: Path = None, dest: Path = DEST, conf: Path = CONF) -> int:
+    if argv == ["--reset"]:
+        if os.environ.get("PKEXEC_UID"):
+            print("alanos-login-wallpaper: --reset is for setup/login.sh undo only", file=sys.stderr)
+            return 2
+        reset_config(conf)
+        shutil.rmtree(dest, ignore_errors=True)
+        return 0
     if len(argv) != 1:
         print("usage: alanos-login-wallpaper IMAGE", file=sys.stderr)
         return 2
@@ -98,7 +131,8 @@ def main(argv, home: Path = None, dest: Path = DEST) -> int:
     try:
         real = validate(Path(argv[0]), home)
         out = install(real, dest, spans_root(home))
-    except (ValueError, OSError) as e:
+        set_config(out, conf)
+    except (ValueError, OSError, subprocess.CalledProcessError) as e:
         print(f"alanos-login-wallpaper: {e}", file=sys.stderr)
         return 2
     print(out)
