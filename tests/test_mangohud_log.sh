@@ -52,6 +52,21 @@ test_own_log_settings_left_alone() {
   check test_own_log_settings_left_alone $ok "$msg"; rm -rf "$T"
 }
 
+test_take_over_and_undo() {
+  setup_env
+  printf 'output_folder=/home/me/logs\nlog_duration=30\nlog_interval=100\ntoggle_logging=Shift_L+F2\n' >> "$CONF"
+  cp "$CONF" "$T/before"; run --take-over
+  local ok=0 msg=""
+  grep -qE '^\s*(output_folder=/home|log_duration|log_interval=100$)' "$CONF" && { ok=1; msg="own settings still on"; }
+  grep -qx 'log_interval=1000' "$CONF" || { ok=1; msg+=" no block"; }
+  grep -qx 'toggle_logging=Shift_L+F2' "$CONF" || { ok=1; msg+=" toggle key lost"; }
+  run   # a later ./install.sh keeps it
+  [[ $(grep -c '^autostart_log=1$' "$CONF") == 1 ]] || { ok=1; msg+=" reinstall broke it"; }
+  run undo
+  cmp -s "$CONF" "$T/before" || { ok=1; msg+=" undo: $(diff "$T/before" "$CONF" | tr '\n' ' ')"; }
+  check test_take_over_and_undo $ok "$msg"; rm -rf "$T"
+}
+
 test_no_config_creates_nothing() {
   setup_env; rm "$CONF"; run
   [[ ! -e $CONF ]]
@@ -59,6 +74,7 @@ test_no_config_creates_nothing() {
 }
 
 test_adds_block; test_twice_adds_once; test_undo_restores_file
-test_undo_without_block_changes_nothing; test_own_log_settings_left_alone; test_no_config_creates_nothing
+test_undo_without_block_changes_nothing; test_own_log_settings_left_alone; test_take_over_and_undo
+test_no_config_creates_nothing
 echo "$PASS passed, $FAIL failed"
 ((FAIL == 0))
