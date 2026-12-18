@@ -80,8 +80,8 @@ StyleBase {
             }
             Line {
                 id: net
-                label: "NET"; value: Fmt.rate(s.sys.netDown).split(" ")[0]
-                sub: Fmt.rate(s.sys.netDown).split(" ")[1] + " ↓ · " + Fmt.rate(s.sys.netUp) + " ↑"
+                label: "NET"; value: Fmt.rateParts(s.sys.netDown).value
+                sub: (Fmt.rateParts(s.sys.netDown).unit + " ↓ · ").trimStart() + Fmt.rate(s.sys.netUp) + " ↑"
                 history: s.sys.downHistory; peak: Math.max(1, Math.max.apply(null, s.sys.downHistory) * 1.15); color: s.pal.accent
             }
             Repeater {

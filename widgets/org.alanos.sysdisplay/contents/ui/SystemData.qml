@@ -122,7 +122,9 @@ Item {
     // ---- small reads that ksystemstats doesn't cover ----
     // CPU temperature (k10temp Tctl) and load average every 2 s; disk usage every 30 s.
     readonly property string fastCmd: "sh -c 't=; for h in /sys/class/hwmon/hwmon*; do [ \"$(cat $h/name)\" = k10temp ] && t=$(cat $h/temp1_input) && break; done; echo \"$t\"; cat /proc/loadavg'"
-    readonly property string diskCmd: "sh -c 'nproc; df -B1 --output=size,used,target -x tmpfs -x devtmpfs -x efivarfs -x overlay -x squashfs -x vfat'"
+    // threads, read once; df is separate and time-limited because a stuck network mount can hang it
+    readonly property string threadsCmd: "nproc"
+    property string diskCmd: "timeout 5 df -B1 --output=size,used,target -x tmpfs -x devtmpfs -x efivarfs -x overlay -x squashfs -x vfat"
 
     P5Support.DataSource {
         id: exec
@@ -132,10 +134,12 @@ Item {
             const text = out["stdout"] || "";
             if (source === data.fastCmd) data.parseFast(text);
             else if (source === data.diskCmd) data.parseDisks(text);
+            else if (source === data.threadsCmd) { const t = parseInt(text); if (t > 0) data.cpuCount = t; }
         }
     }
     Timer { interval: 2000; running: true; repeat: true; triggeredOnStart: true; onTriggered: exec.connectSource(data.fastCmd) }
     Timer { interval: 30000; running: true; repeat: true; triggeredOnStart: true; onTriggered: exec.connectSource(data.diskCmd) }
+    Component.onCompleted: exec.connectSource(threadsCmd)
 
     function parseFast(text) {
         const lines = text.split("\n");
@@ -147,10 +151,7 @@ Item {
 
     function parseDisks(text) {
         const seen = {}, out = [];
-        const lines = text.split("\n");
-        const threads = parseInt(lines.shift());
-        if (threads > 0) cpuCount = threads;
-        lines.slice(1).forEach(line => {
+        text.split("\n").slice(1).forEach(line => {
             const f = line.trim().split(/\s+/);
             if (f.length < 3) return;
             const total = Number(f[0]), used = Number(f[1]), target = f.slice(2).join(" ");

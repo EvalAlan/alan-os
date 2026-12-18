@@ -10,6 +10,16 @@ Item {
     property real radius: 18
     default property alias content: inner.data
 
+    // The part of the wallpaper behind the card. Set on each refresh (not bound) so it also
+    // follows moves of an ancestor, which bindings on the card's own geometry don't see.
+    property rect captureRect: Qt.rect(0, 0, 0, 0)
+    function refresh() {
+        if (!wallpaper) return;
+        const p = mapToItem(wallpaper, 0, 0);
+        captureRect = Qt.rect(p.x, p.y, width, height);
+        src.scheduleUpdate();
+    }
+
     Item {
         id: blurClip
         anchors.fill: parent
@@ -29,16 +39,10 @@ Item {
             // The wallpaper only changes every few minutes: capture it now and then, not every frame.
             live: false
             hideSource: false
-            sourceRect: {
-                if (!glass.wallpaper) return Qt.rect(0, 0, 0, 0);
-                // depend on size and position so the crop follows any re-layout
-                const _ = glass.width + glass.height + glass.x + glass.y;
-                const p = glass.mapToItem(glass.wallpaper, 0, 0);
-                return Qt.rect(p.x, p.y, glass.width, glass.height);
-            }
+            sourceRect: glass.captureRect
         }
-        Timer { interval: 30000; running: glass.wallpaper !== null; repeat: true; onTriggered: src.scheduleUpdate() }
-        Connections { target: glass; function onWidthChanged() { src.scheduleUpdate(); } function onHeightChanged() { src.scheduleUpdate(); } function onWallpaperChanged() { src.scheduleUpdate(); } }
+        Timer { interval: 30000; running: glass.wallpaper !== null; repeat: true; onTriggered: glass.refresh() }
+        Connections { target: glass; function onWidthChanged() { glass.refresh(); } function onHeightChanged() { glass.refresh(); } function onWallpaperChanged() { glass.refresh(); } function onXChanged() { glass.refresh(); } function onYChanged() { glass.refresh(); } }
         MultiEffect {
             anchors.fill: parent
             source: src

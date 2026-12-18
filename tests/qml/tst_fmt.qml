@@ -21,6 +21,13 @@ QtObject {
         eq("temp colour red at 90", Fmt.tempColor(90, "n", "w", "h"), "h");
         eq("fill amber at 85", Fmt.fillColor(85, "n", "w"), "w");
         eq("fill normal", Fmt.fillColor(84, "n", "w"), "n");
+        eq("rate parts known", JSON.stringify(Fmt.rateParts(12.4 * 1024 * 1024)), JSON.stringify({ value: "12.4", unit: "MB/s" }));
+        eq("rate parts unknown", JSON.stringify(Fmt.rateParts(NaN)), JSON.stringify({ value: "—", unit: "" }));
+        eq("temp status unknown", Fmt.tempStatus(NaN, NaN).level, "unknown");
+        eq("temp status unknown text", Fmt.tempStatus(NaN, NaN).text, "● temps unknown");
+        eq("temp status one known", Fmt.tempStatus(NaN, 60).level, "normal");
+        eq("temp status warm", Fmt.tempStatus(80, 50).level, "warm");
+        eq("temp status hot", Fmt.tempStatus(50, 95).text, "● running hot");
         Qt.quit();
     }
 }
