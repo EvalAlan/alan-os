@@ -105,13 +105,17 @@ run rm -rf "$D/plasma/desktoptheme/AlanOS" "$D/plasma/desktoptheme/AlanOSLight" 
 JS='panels().forEach(function (p) { p.widgets("org.alanos.menu").forEach(function (w) { w.remove(); }); });'
 ((CRYSTAL)) && JS+=' if (!panels().some(function (p) { return p.location == "bottom"; })) {
   var d = new Panel; d.location = "bottom"; d.addWidget("org.kde.plasma.icontasks"); }'
+# the System Display sits on a desktop, which a panel restore doesn't touch
+echo "- desktops: removing the System Display"
+SYSJS='desktops().forEach(function (d) { d.widgets("org.alanos.sysdisplay").forEach(function (w) { w.remove(); }); });'
+run alanos_qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$SYSJS"
 if ((RESTORED)); then
-  run rm -rf "$D/plasma/plasmoids/org.alanos.menu" "$D/plasma/plasmoids/org.alanos.awake"
+  run rm -rf "$D/plasma/plasmoids/org.alanos.menu" "$D/plasma/plasmoids/org.alanos.awake" "$D/plasma/plasmoids/org.alanos.sysdisplay"
   run systemctl --user restart plasma-plasmashell
 else
   echo "- panels: removing the Alan-OS menu from them"
   run alanos_qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$JS"
-  run rm -rf "$D/plasma/plasmoids/org.alanos.menu" "$D/plasma/plasmoids/org.alanos.awake"
+  run rm -rf "$D/plasma/plasmoids/org.alanos.menu" "$D/plasma/plasmoids/org.alanos.awake" "$D/plasma/plasmoids/org.alanos.sysdisplay"
   run systemctl --user restart plasma-plasmashell
 fi
 
