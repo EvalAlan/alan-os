@@ -89,6 +89,12 @@ class HelperTests(unittest.TestCase):
         self.assertRegex(text, r"\[Greeter\]\nWallpaperPluginId=org.kde.image")
         self.assertIn("[Greeter][Wallpaper][org.kde.image][General]\nImage=file:///var/lib/plasmalogin/alanos/alanos-login.jpg", text)
 
+    def test_set_config_leaves_conf_readable_by_greeter(self):
+        # The greeter runs as the plasmalogin user; kwriteconfig6 creates a new file as 0600.
+        conf = self.tmp / "plasmalogin.conf"
+        self.mod.set_config(Path("/x/alanos-login.png"), conf)
+        self.assertEqual(stat.S_IMODE(conf.stat().st_mode), 0o644)
+
     def test_reset_config_removes_keys(self):
         conf = self.tmp / "plasmalogin.conf"
         self.mod.set_config(Path("/x/alanos-login.png"), conf)

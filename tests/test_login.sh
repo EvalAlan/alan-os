@@ -24,6 +24,7 @@ EOF
 #!/bin/bash
 echo "sudo $*" >> "$CALLS"
 [[ $1 == chown ]] && exit 0
+[[ $1 == */alanos-login-wallpaper ]] && exit 0  # never touch the real /etc/plasmalogin.conf
 if [[ $1 == install ]]; then  # tests run unprivileged: drop owner/group flags
   a=(); skip=0; for x in "$@"; do ((skip)) && { skip=0; continue; }; [[ $x == -o || $x == -g ]] && { skip=1; continue; }; a+=("$x"); done
   exec "${a[@]}"
