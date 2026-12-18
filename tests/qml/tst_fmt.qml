@@ -1,0 +1,26 @@
+import QtQuick
+import "../../widgets/org.alanos.sysdisplay/contents/ui/Fmt.js" as Fmt
+
+// Run: QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 qml6 tests/qml/tst_fmt.qml  (prints PASS or FAIL lines)
+QtObject {
+    function eq(name, got, want) { console.warn((got === want ? "PASS " : "FAIL ") + name + ": got " + JSON.stringify(got) + " want " + JSON.stringify(want)); }
+    Component.onCompleted: {
+        eq("pct NaN is dash", Fmt.pct(NaN), "—");
+        eq("pct undefined is dash", Fmt.pct(undefined), "—");
+        eq("pct rounds", Fmt.pct(33.6), "34%");
+        eq("temp zero is dash", Fmt.temp(0), "—");
+        eq("temp", Fmt.temp(52.4), "52°");
+        eq("bytes G", Fmt.bytes(9.1 * 1024 * 1024 * 1024), "9.1 G");
+        eq("bytes T", Fmt.bytes(5.8 * 1024 ** 4), "5.8 T");
+        eq("rate MB", Fmt.rate(12.4 * 1024 * 1024), "12.4 MB/s");
+        eq("rate KB", Fmt.rate(400 * 1024), "400 KB/s");
+        eq("duration", Fmt.duration(2 * 3600 + 14 * 60), "2h 14m");
+        eq("duration days", Fmt.duration(86400 + 60), "1d 0h 1m");
+        eq("temp colour normal", Fmt.tempColor(70, "n", "w", "h"), "n");
+        eq("temp colour amber at 75", Fmt.tempColor(75, "n", "w", "h"), "w");
+        eq("temp colour red at 90", Fmt.tempColor(90, "n", "w", "h"), "h");
+        eq("fill amber at 85", Fmt.fillColor(85, "n", "w"), "w");
+        eq("fill normal", Fmt.fillColor(84, "n", "w"), "n");
+        Qt.quit();
+    }
+}

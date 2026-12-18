@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Alan-OS contributors" }],
+        "Category": "System Information",
+        "Description": "A full live readout of the computer for a whole screen, in three Alan-OS styles",
+        "EnabledByDefault": true,
+        "Icon": "utilities-system-monitor",
+        "Id": "org.alanos.sysdisplay",
+        "License": "GPL-2.0+",
+        "Name": "System Display",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-MainScript": "ui/main.qml"
+}

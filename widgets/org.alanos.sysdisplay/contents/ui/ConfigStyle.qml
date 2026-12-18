@@ -1,0 +1,41 @@
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import org.kde.kcmutils as KCM
+
+KCM.SimpleKCM {
+    property string cfg_style
+    property string cfg_styleDefault
+
+    readonly property var styles: [
+        { id: "column", name: i18n("Glass column"), text: i18n("One frosted glass column down the right side; the wallpaper stays the star.") },
+        { id: "panel", name: i18n("Instrument panel"), text: i18n("The whole screen becomes a dashboard of glass tiles, with the most detail.") },
+        { id: "floating", name: i18n("Floating type"), text: i18n("No panels: thin type and glowing graphs straight on the wallpaper.") }
+    ]
+
+    Kirigami.FormLayout {
+        QQC2.ButtonGroup { id: group }
+        Repeater {
+            model: styles
+            delegate: ColumnLayout {
+                Kirigami.FormData.label: index === 0 ? i18n("Style:") : ""
+                spacing: 0
+                QQC2.RadioButton {
+                    text: modelData.name
+                    checked: cfg_style === modelData.id
+                    QQC2.ButtonGroup.group: group
+                    onToggled: if (checked) cfg_style = modelData.id
+                }
+                QQC2.Label {
+                    Layout.leftMargin: Kirigami.Units.gridUnit * 1.6
+                    Layout.bottomMargin: Kirigami.Units.smallSpacing * 2
+                    text: modelData.text
+                    opacity: 0.7
+                    wrapMode: Text.WordWrap
+                    Layout.maximumWidth: Kirigami.Units.gridUnit * 24
+                }
+            }
+        }
+    }
+}
