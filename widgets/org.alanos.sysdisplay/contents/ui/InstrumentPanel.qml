@@ -66,9 +66,9 @@ StyleBase {
                 Pair { label: "up"; value: Fmt.duration(s.sys.uptime) }
                 Pair { label: "load"; value: Fmt.num(s.sys.loadAverage, 2) }
                 Text {
-                    readonly property real hottest: Math.max(s.sys.cpuTemp || 0, s.sys.gpuJunction || 0)
-                    text: hottest >= 90 ? "● running hot" : hottest >= 75 ? "● warm" : "● all temps normal"
-                    color: Fmt.tempColor(hottest, s.pal.accent, s.pal.warn, s.pal.hot)
+                    readonly property var status: Fmt.tempStatus(s.sys.cpuTemp, s.sys.gpuJunction)
+                    text: status.text
+                    color: status.level === "unknown" ? s.pal.subtext : Fmt.tempColor(status.value, s.pal.accent, s.pal.warn, s.pal.hot)
                     font.family: s.mono; font.pixelSize: 0.72 * s.u
                 }
             }
@@ -136,8 +136,8 @@ StyleBase {
                 Head { title: "Network" }
                 Row {
                     spacing: 1.6 * s.u
-                    Big { value: Fmt.rate(s.sys.netDown).split(" ")[0]; unit: " " + Fmt.rate(s.sys.netDown).split(" ")[1]; sub: "↓ down" }
-                    Big { value: Fmt.rate(s.sys.netUp).split(" ")[0]; unit: " " + Fmt.rate(s.sys.netUp).split(" ")[1]; sub: "↑ up" }
+                    Big { value: Fmt.rateParts(s.sys.netDown).value; unit: " " + Fmt.rateParts(s.sys.netDown).unit; sub: "↓ down" }
+                    Big { value: Fmt.rateParts(s.sys.netUp).value; unit: " " + Fmt.rateParts(s.sys.netUp).unit; sub: "↑ up" }
                 }
                 Item {
                     Layout.fillWidth: true; Layout.fillHeight: true

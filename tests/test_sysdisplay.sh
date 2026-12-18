@@ -72,7 +72,17 @@ test_unknown_option() {
   teardown_env
 }
 
+test_uninstall_removes_display_before_panel_restore() {
+  # the panel restore restarts plasmashell; talking to it right after can fail mid-uninstall
+  local u="$ROOT/setup/uninstall.sh" ok=0 rm rs
+  rm=$(grep -n 'widgets("org.alanos.sysdisplay").forEach' "$u" | head -1 | cut -d: -f1)
+  rs=$(grep -n 'panels.sh --restore' "$u" | head -1 | cut -d: -f1)
+  [[ -n $rm && -n $rs && $rm -lt $rs ]] || ok=1
+  check test_uninstall_removes_display_before_panel_restore $ok "removal line $rm, restore line $rs"
+}
+
 test_dry_run_sends_nothing
+test_uninstall_removes_display_before_panel_restore
 test_add_targets_rightmost_full_size
 test_add_skips_one_screen_and_duplicates
 test_undo_removes_from_all_desktops

@@ -38,3 +38,20 @@ function tempColor(v, normal, warn, hot) {
 
 // colour for a fill level: amber from 85 %
 function fillColor(p, normal, warn) { return known(p) && p >= 85 ? warn : normal; }
+
+// a rate split for big-number layouts: { value: "12.4", unit: "MB/s" }, or { "—", "" } if unknown
+function rateParts(v) {
+    if (!known(v)) return { value: "—", unit: "" };
+    const p = rate(v).split(" ");
+    return { value: p[0], unit: p[1] };
+}
+
+// one-line temperature status from the CPU and GPU junction temperatures
+function tempStatus(cpu, gpu) {
+    const t = [cpu, gpu].filter(x => known(x) && x > 0);
+    if (!t.length) return { level: "unknown", text: "● temps unknown" };
+    const hottest = Math.max.apply(null, t);
+    if (hottest >= 90) return { level: "hot", text: "● running hot", value: hottest };
+    if (hottest >= 75) return { level: "warm", text: "● warm", value: hottest };
+    return { level: "normal", text: "● all temps normal", value: hottest };
+}
