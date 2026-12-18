@@ -1,0 +1,120 @@
+import QtQuick
+import QtQuick.Layouts
+import "Fmt.js" as Fmt
+
+// Style 1: one frosted glass column down the right side; the wallpaper stays the star.
+StyleBase {
+    id: s
+    readonly property real fs: 0.72 * u        // body text size
+
+    Glass {
+        id: card
+        wallpaper: s.wallpaper
+        pal: s.pal
+        radius: 1.25 * s.u
+        anchors { top: parent.top; right: parent.right; bottom: parent.bottom; topMargin: 3 * s.u; rightMargin: 2 * s.u; bottomMargin: 6.2 * s.u }
+        width: 22 * s.u
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 1.6 * s.u
+            spacing: 0.85 * s.u
+
+            // clock and system
+            RowLayout {
+                Layout.fillWidth: true
+                ColumnLayout {
+                    spacing: 0.3 * s.u
+                    Text {
+                        color: s.pal.text; font.pixelSize: 2.3 * s.u; font.weight: Font.ExtraLight; font.family: s.uiFont
+                        text: s.time
+                    }
+                    Caption { pal: s.pal; size: 0.6 * s.u; text: [s.sys.hostname, s.sys.osName, "up " + Fmt.duration(s.sys.uptime)].filter(x => x).join(" · ") }
+                }
+                Item { Layout.fillWidth: true }
+                Caption { pal: s.pal; size: 0.6 * s.u; color: s.pal.accent; text: "● live"; Layout.alignment: Qt.AlignBottom }
+            }
+
+            // three rings
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: 0.3 * s.u
+                spacing: 1 * s.u
+                Item { Layout.fillWidth: true }
+                Ring { Layout.preferredWidth: 4.6 * s.u; Layout.preferredHeight: 4.6 * s.u; Layout.alignment: Qt.AlignHCenter; value: s.sys.cpuUsage; color: s.pal.accent; track: s.pal.track; big: Fmt.pct(s.sys.cpuUsage); small: "CPU"; textColor: s.pal.text; subColor: s.pal.subtext; fontFamily: s.uiFont }
+                Ring { Layout.preferredWidth: 4.6 * s.u; Layout.preferredHeight: 4.6 * s.u; Layout.alignment: Qt.AlignHCenter; value: s.sys.gpuUsage; color: s.pal.gpu; track: s.pal.track; big: Fmt.pct(s.sys.gpuUsage); small: "GPU"; textColor: s.pal.text; subColor: s.pal.subtext; fontFamily: s.uiFont }
+                Ring { Layout.preferredWidth: 4.6 * s.u; Layout.preferredHeight: 4.6 * s.u; Layout.alignment: Qt.AlignHCenter; value: s.sys.memPercent; color: s.pal.ram; track: s.pal.track; big: Fmt.pct(s.sys.memPercent); small: "RAM"; textColor: s.pal.text; subColor: s.pal.subtext; fontFamily: s.uiFont }
+                Item { Layout.fillWidth: true }
+            }
+
+            // CPU
+            Section {
+                title: "CPU"; pal: s.pal; u: s.u; mono: s.mono
+                detail: Fmt.num(s.sys.cpuFreqGHz, 1) + " GHz · "
+                rightTemp: s.sys.cpuTemp
+                CoreBars { Layout.fillWidth: true; Layout.preferredHeight: 2.3 * s.u; values: s.sys.cores; color: s.pal.accent; warn: s.pal.warn; track: s.pal.track }
+                HistoryGraph { Layout.fillWidth: true; Layout.preferredHeight: 1.8 * s.u; values: s.sys.cpuHistory; color: s.pal.accent }
+            }
+
+            // GPU
+            Section {
+                title: "GPU"; pal: s.pal; u: s.u; mono: s.mono
+                detail: Fmt.num(s.sys.gpuPower, 0) + " W · "
+                rightTemp: s.sys.gpuTemp
+                HistoryGraph { Layout.fillWidth: true; Layout.preferredHeight: 1.8 * s.u; values: s.sys.gpuHistory; color: s.pal.gpu }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Value { pal: s.pal; family: s.mono; size: 0.68 * s.u; color: s.pal.subtext; text: "VRAM " + Fmt.bytes(s.sys.vramUsed) + " / " + Fmt.bytes(s.sys.vramTotal) }
+                    Item { Layout.fillWidth: true }
+                    Value { pal: s.pal; family: s.mono; size: 0.68 * s.u; color: s.pal.subtext; text: "fan " + Fmt.num(s.sys.gpuFan) }
+                    Item { Layout.fillWidth: true }
+                    Value { pal: s.pal; family: s.mono; size: 0.68 * s.u; color: Fmt.tempColor(s.sys.gpuJunction, s.pal.subtext, s.pal.warn, s.pal.hot); text: "jct " + Fmt.temp(s.sys.gpuJunction) }
+                }
+            }
+
+            // memory
+            Section {
+                title: "Memory"; pal: s.pal; u: s.u; mono: s.mono
+                detail: Fmt.bytes(s.sys.memUsed) + " / " + Fmt.bytes(s.sys.memTotal)
+                Meter { Layout.fillWidth: true; Layout.preferredHeight: 0.35 * s.u; value: s.sys.memPercent; color: Fmt.fillColor(s.sys.memPercent, s.pal.ram, s.pal.warn); track: s.pal.track }
+            }
+
+            // disks
+            Section {
+                title: "Disks"; pal: s.pal; u: s.u; mono: s.mono
+                detail: "r " + Fmt.rate(s.sys.diskRead) + " · w " + Fmt.rate(s.sys.diskWrite)
+                Repeater {
+                    model: s.sys.disks
+                    delegate: RowLayout {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        spacing: 0.6 * s.u
+                        Value { pal: s.pal; family: s.mono; size: 0.68 * s.u; text: modelData.name; elide: Text.ElideRight; Layout.preferredWidth: 5 * s.u }
+                        Meter { Layout.fillWidth: true; Layout.preferredHeight: 0.35 * s.u; value: modelData.percent; color: Fmt.fillColor(modelData.percent, s.pal.accent, s.pal.warn); track: s.pal.track }
+                        Value { pal: s.pal; family: s.mono; size: 0.68 * s.u; color: s.pal.subtext; text: Fmt.bytes(modelData.used); horizontalAlignment: Text.AlignRight; Layout.preferredWidth: 4 * s.u }
+                    }
+                }
+            }
+
+            // network
+            Section {
+                title: "Network"; pal: s.pal; u: s.u; mono: s.mono
+                detail: "↓ " + Fmt.rate(s.sys.netDown) + " · ↑ " + Fmt.rate(s.sys.netUp)
+                Item {
+                    Layout.fillWidth: true; Layout.preferredHeight: 1.8 * s.u
+                    readonly property real peak: Math.max(1, Math.max.apply(null, s.sys.downHistory.concat(s.sys.upHistory)) * 1.15)
+                    HistoryGraph { anchors.fill: parent; values: s.sys.downHistory; maxValue: parent.peak; color: s.pal.accent }
+                    HistoryGraph { anchors.fill: parent; values: s.sys.upHistory; maxValue: parent.peak; color: s.pal.warn; filled: false }
+                }
+            }
+
+            // processes
+            Section {
+                title: "Top processes"; pal: s.pal; u: s.u; mono: s.mono
+                detail: "cpu · mem"
+                Layout.fillHeight: true
+                ProcessList { Layout.fillWidth: true; Layout.fillHeight: true; clip: true; rows: s.sys.processes; pal: s.pal; mono: s.mono; fontSize: 0.72 * s.u }
+            }
+        }
+    }
+}
