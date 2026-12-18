@@ -119,5 +119,6 @@ else
   systemctl --user restart plasma-plasmashell
 fi
 echo "Alan-OS applied. Fonts and shortcuts fully take effect at next login."
+echo "Optional: setup/sysdisplay.sh puts a live system display on your right monitor."
 [[ -f $ALANOS_STATE/login-dm ]] ||
   echo "Optional: setup/login.sh switches the login screen to Plasma Login Manager in Alan-OS colours."

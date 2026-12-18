@@ -6,7 +6,7 @@ ALANOS_CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}
 ALANOS_DATA=${XDG_DATA_HOME:-$HOME/.local/share}
 ALANOS_SETUP=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
-alanos_qdbus() { "$ALANOS_SETUP/qt-dbus" "$@"; }
+alanos_qdbus() { "${ALANOS_QDBUS:-$ALANOS_SETUP/qt-dbus}" "$@"; }  # ALANOS_QDBUS: tests swap in a stub
 
 system_asset() {
   local root roots
