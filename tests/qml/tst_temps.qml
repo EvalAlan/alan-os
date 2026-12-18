@@ -1,0 +1,55 @@
+import QtQuick
+import "../../widgets/org.alanos.sysdisplay/contents/ui/Temps.js" as Temps
+import "../../widgets/org.alanos.sysdisplay/contents/ui/Fmt.js" as Fmt
+
+// Run via tests/test_sysdisplay_qml.sh (prints PASS or FAIL lines)
+QtObject {
+    function eq(name, got, want) {
+        got = JSON.stringify(got); want = JSON.stringify(want);
+        console.warn((got === want ? "PASS " : "FAIL ") + name + ": got " + got + " want " + want);
+    }
+    // what sensors.sh printed on Venus
+    readonly property var venus: [
+        "temp acpitz temp1 16800",
+        "temp nvme Composite 41850",
+        "temp k10temp Tctl 38125",
+        "temp k10temp Tccd1 31250",
+        "temp gigabyte_wmi temp1 24000",
+        "temp gigabyte_wmi temp2 29000",
+        "temp gigabyte_wmi temp3 37000",
+        "temp prom21_xhci temp1 35608",
+        "temp r8169_0_a00:00 temp1 31500",
+        "temp amdgpu edge 41000",
+        "temp amdgpu junction 42000",
+        "temp amdgpu mem 46000",
+        "gpu 0 304000000 1258",
+        "load 0.77 0.61 0.47 2655"
+    ]
+    Component.onCompleted: {
+        const t = Temps.describe(venus);
+        eq("names in display order", t.map(x => x.name),
+           ["CPU", "CPU die", "GPU", "GPU hotspot", "VRAM", "SSD", "Chipset", "Network", "1", "2", "3"]);
+        eq("degrees from millidegrees", t[0].value, 38.125);
+        eq("acpitz left out", t.some(x => x.key.startsWith("acpitz")), false);
+        eq("board sensors marked", t.filter(x => x.kind === "board").length, 3);
+        eq("ssd limits", [t[5].warn, t[5].hot], [60, 70]);
+        eq("cpu limits", [t[0].warn, t[0].hot], [75, 90]);
+
+        eq("two ssds numbered", Temps.describe(["temp nvme Composite 40000", "temp nvme Composite 50000"]).map(x => x.name), ["SSD 1", "SSD 2"]);
+        eq("two dies numbered", Temps.describe(["temp k10temp Tccd1 40000", "temp k10temp Tccd2 50000"]).map(x => x.name), ["CPU die 1", "CPU die 2"]);
+        eq("unplugged board sensor left out", Temps.describe(["temp gigabyte_wmi temp1 127000", "temp gigabyte_wmi temp2 -55000", "temp gigabyte_wmi temp3 0"]).length, 0);
+        eq("labelled board sensor keeps label", Temps.describe(["temp nct6798 SYSTIN 30000"]).map(x => x.name), ["SYSTIN"]);
+        eq("unknown chip named by chip", Temps.describe(["temp foo_bar temp1 30000"]).map(x => [x.kind, x.name]), [["other", "foo"]]);
+        eq("label with spaces", Temps.describe(["temp k10temp Tctl 30000", "temp k10temp Sensor_1 31000"]).length, 1);
+        eq("malformed lines ignored", Temps.describe(["temp", "", "temp nvme Composite x", "load 1 2 3"]).length, 0);
+
+        eq("status unknown", Temps.status([]).level, "unknown");
+        eq("status normal", Temps.status(t).text, "● all temps normal");
+        eq("status warm ssd", Temps.status(Temps.describe(["temp k10temp Tctl 60000", "temp nvme Composite 64000"])).text, "● SSD warm 64°");
+        eq("status hot beats warm", Temps.status(Temps.describe(["temp k10temp Tctl 80000", "temp nvme Composite 72000"])).text, "● SSD hot 72°");
+        eq("status board named", Temps.status(Temps.describe(["temp gigabyte_wmi temp2 58000"])).text, "● board sensor 1 warm 58°");
+
+        eq("temp colour custom limits", Fmt.tempColor(62, "n", "w", "h", 60, 70), "w");
+        eq("temp colour default limits", Fmt.tempColor(62, "n", "w", "h"), "n");
+    }
+}

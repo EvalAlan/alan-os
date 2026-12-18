@@ -1,8 +1,10 @@
 import QtQuick
 import QtQuick.Layouts
 import "Fmt.js" as Fmt
+import "Temps.js" as Temps
 
-// Style 2: the whole screen becomes a dashboard of glass tiles, with the most detail.
+// Style 2: the whole screen becomes a dashboard of glass tiles, with the most detail:
+// every temperature the kernel reports runs along the bottom.
 StyleBase {
     id: s
     readonly property real gap: 1 * u
@@ -43,6 +45,27 @@ StyleBase {
         font.pixelSize: 0.72 * s.u
     }
 
+    // one temperature: name, value coloured by heat, and a bar from 20 °C to 10° past its red limit
+    component TempCell: ColumnLayout {
+        required property var modelData
+        spacing: 0.25 * s.u
+        Layout.preferredWidth: 6 * s.u
+        Layout.fillWidth: false     // the meter inside would otherwise widen every cell
+        Layout.alignment: Qt.AlignTop
+        Caption { pal: s.pal; size: 0.55 * s.u; text: modelData.name; elide: Text.ElideRight; Layout.fillWidth: true }
+        Text {
+            text: Fmt.num(modelData.value) + "°"
+            color: Fmt.tempColor(modelData.value, s.pal.text, s.pal.warn, s.pal.hot, modelData.warn, modelData.hot)
+            font.family: s.uiFont; font.pixelSize: 1.9 * s.u; font.weight: Font.ExtraLight
+        }
+        Meter {
+            Layout.fillWidth: true; Layout.preferredHeight: 0.3 * s.u
+            value: (modelData.value - 20) / (modelData.hot + 10 - 20) * 100
+            color: Fmt.tempColor(modelData.value, s.pal.accent, s.pal.warn, s.pal.hot, modelData.warn, modelData.hot)
+            track: s.pal.track
+        }
+    }
+
     GridLayout {
         anchors { fill: parent; topMargin: 3 * s.u; leftMargin: 2 * s.u; rightMargin: 2 * s.u; bottomMargin: 6.2 * s.u }
         columns: 4
@@ -64,11 +87,13 @@ StyleBase {
                 }
                 Item { Layout.fillWidth: true }
                 Pair { label: "up"; value: Fmt.duration(s.sys.uptime) }
-                Pair { label: "load"; value: Fmt.num(s.sys.loadAverage, 2) }
+                Pair { label: "load"; value: [s.sys.loadAverage, s.sys.loadAverage5, s.sys.loadAverage15].map(v => Fmt.num(v, 2)).join(" ") }
+                Pair { label: "procs"; value: Fmt.num(s.sys.processCount) }
+                Pair { label: "threads"; value: Fmt.num(s.sys.threadTotal) }
                 Text {
-                    readonly property var status: Fmt.tempStatus(s.sys.cpuTemp, s.sys.gpuJunction)
+                    readonly property var status: Temps.status(s.sys.temps)
                     text: status.text
-                    color: status.level === "unknown" ? s.pal.subtext : Fmt.tempColor(status.value, s.pal.accent, s.pal.warn, s.pal.hot)
+                    color: ({ normal: s.pal.accent, warm: s.pal.warn, hot: s.pal.hot })[status.level] || s.pal.subtext
                     font.family: s.mono; font.pixelSize: 0.72 * s.u
                 }
             }
@@ -85,7 +110,7 @@ StyleBase {
                 RowLayout {
                     spacing: 1 * s.u
                     Ring { Layout.preferredWidth: 7 * s.u; Layout.preferredHeight: 7 * s.u; value: s.sys.cpuUsage; color: s.pal.accent; track: s.pal.track; big: Fmt.pct(s.sys.cpuUsage); small: "load"; textColor: s.pal.text; subColor: s.pal.subtext; fontFamily: s.uiFont }
-                    Big { value: Fmt.num(s.sys.cpuTemp); unit: "°C"; sub: "Tctl"; valueColor: Fmt.tempColor(s.sys.cpuTemp, s.pal.text, s.pal.warn, s.pal.hot) }
+                    Big { value: Fmt.num(s.sys.cpuTemp); unit: "°C"; sub: "Tctl" + s.sys.temps.filter(t => t.name.startsWith("CPU die")).map(t => " · die " + Fmt.temp(t.value)).join(""); valueColor: Fmt.tempColor(s.sys.cpuTemp, s.pal.text, s.pal.warn, s.pal.hot) }
                 }
                 Caption { pal: s.pal; size: 0.6 * s.u; text: s.sys.cpuCount + " threads"; Layout.topMargin: 0.6 * s.u }
                 CoreBars { Layout.fillWidth: true; Layout.preferredHeight: 3 * s.u; values: s.sys.cores; color: s.pal.accent; warn: s.pal.warn; track: s.pal.track }
@@ -108,10 +133,10 @@ StyleBase {
                 GridLayout {
                     columns: 2; Layout.fillWidth: true; Layout.topMargin: 0.6 * s.u
                     rowSpacing: 0.4 * s.u
-                    Pair { Layout.fillWidth: true; label: "power"; value: Fmt.num(s.sys.gpuPower) + " W" }
-                    Pair { Layout.fillWidth: true; label: "fan"; value: Fmt.num(s.sys.gpuFan) + " rpm" }
+                    Pair { Layout.fillWidth: true; label: "power"; value: Fmt.num(s.sys.gpuPower) + " / " + Fmt.num(s.sys.gpuPowerCap) + " W" }
+                    Pair { Layout.fillWidth: true; label: "fan"; value: Fmt.num(s.sys.gpuFan) + " rpm · " + Fmt.pct(s.sys.gpuFanPercent) }
                     Pair { Layout.fillWidth: true; label: "VRAM"; value: Fmt.bytes(s.sys.vramUsed) + " / " + Fmt.bytes(s.sys.vramTotal) }
-                    Pair { Layout.fillWidth: true; label: "mem"; value: Fmt.temp(s.sys.gpuMemTemp) }
+                    Pair { Layout.fillWidth: true; label: "mem"; value: Fmt.temp(s.sys.gpuMemTemp) + " · " + Fmt.num(s.sys.gpuMemClockGHz, 2) + " GHz" }
                 }
                 HistoryGraph { Layout.fillWidth: true; Layout.fillHeight: true; Layout.topMargin: 0.6 * s.u; values: s.sys.gpuHistory; color: s.pal.gpu }
             }
@@ -123,7 +148,14 @@ StyleBase {
                 anchors { fill: parent; margins: 1.1 * s.u }
                 spacing: 0.4 * s.u
                 Head { title: "Memory"; detail: Fmt.bytes(s.sys.memUsed) + " / " + Fmt.bytes(s.sys.memTotal) }
-                Big { value: Fmt.num(s.sys.memPercent); unit: "%"; sub: "in use · swap " + Fmt.bytes(s.sys.swapUsed) }
+                Big { value: Fmt.num(s.sys.memPercent); unit: "%"; sub: "in use" }
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 1.2 * s.u
+                    Pair { label: "free"; value: Fmt.bytes(s.sys.memAvailable) }
+                    Pair { label: "cached"; value: Fmt.bytes(s.sys.memCached) }
+                    Pair { label: "swap"; value: Fmt.bytes(s.sys.swapUsed) + " / " + Fmt.bytes(s.sys.swapTotal) }
+                }
                 HistoryGraph { Layout.fillWidth: true; Layout.fillHeight: true; values: s.sys.memHistory; color: s.pal.ram }
             }
         }
@@ -138,6 +170,10 @@ StyleBase {
                     spacing: 1.6 * s.u
                     Big { value: Fmt.rateParts(s.sys.netDown).value; unit: " " + Fmt.rateParts(s.sys.netDown).unit; sub: "↓ down" }
                     Big { value: Fmt.rateParts(s.sys.netUp).value; unit: " " + Fmt.rateParts(s.sys.netUp).unit; sub: "↑ up" }
+                }
+                Repeater {
+                    model: s.sys.addresses
+                    delegate: Pair { required property var modelData; label: modelData.name; value: modelData.address }
                 }
                 Item {
                     Layout.fillWidth: true; Layout.fillHeight: true
@@ -179,6 +215,80 @@ StyleBase {
                 spacing: 0.4 * s.u
                 Head { title: "Top processes"; detail: "cpu · mem" }
                 ProcessList { Layout.fillWidth: true; Layout.fillHeight: true; clip: true; rows: s.sys.processes; pal: s.pal; mono: s.mono; fontSize: 0.72 * s.u }
+            }
+        }
+
+        // temperatures: one cell per part, the motherboard's sensors as bars, then history
+        Tile {
+            Layout.columnSpan: 4
+            Layout.fillHeight: false
+            Layout.preferredHeight: 9 * s.u
+            ColumnLayout {
+                anchors { fill: parent; margins: 1.1 * s.u }
+                spacing: 0.6 * s.u
+                Head { title: "Temperatures"; detail: s.sys.temps.length ? s.sys.temps.length + " sensors" : "" }
+                RowLayout {
+                    Layout.fillWidth: true; Layout.fillHeight: true
+                    spacing: 1.2 * s.u
+                    Repeater { model: s.sys.partTemps; delegate: TempCell {} }
+                    // motherboard: the BIOS doesn't name these, so they're numbered
+                    ColumnLayout {
+                        visible: s.sys.boardTemps.length > 0
+                        Layout.alignment: Qt.AlignTop
+                        Layout.fillHeight: true
+                        spacing: 0.25 * s.u
+                        Caption { pal: s.pal; size: 0.55 * s.u; text: "Board" }
+                        Row {
+                            Layout.fillHeight: true
+                            spacing: 0.5 * s.u
+                            Repeater {
+                                model: s.sys.boardTemps
+                                delegate: Column {
+                                    required property var modelData
+                                    readonly property color heat: Fmt.tempColor(modelData.value, s.pal.accent, s.pal.warn, s.pal.hot, modelData.warn, modelData.hot)
+                                    height: parent.height
+                                    spacing: 0.15 * s.u
+                                    Rectangle {
+                                        id: bar
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        width: 0.45 * s.u; height: parent.height - num.height - parent.spacing
+                                        radius: width / 2; color: s.pal.track
+                                        Rectangle {
+                                            anchors.bottom: parent.bottom; width: parent.width; radius: parent.radius
+                                            height: parent.height * Math.max(0.05, Math.min(1, (modelData.value - 20) / (modelData.hot + 10 - 20)))
+                                            color: parent.parent.heat
+                                        }
+                                    }
+                                    Text {
+                                        id: num
+                                        text: Fmt.num(modelData.value); color: s.pal.subtext
+                                        font.family: s.mono; font.pixelSize: 0.62 * s.u
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    // history, 20 °C to 100 °C, last 90 s
+                    ColumnLayout {
+                        Layout.fillWidth: true; Layout.fillHeight: true
+                        Layout.leftMargin: 0.8 * s.u
+                        spacing: 0.25 * s.u
+                        Row {
+                            spacing: 1 * s.u
+                            Repeater {
+                                model: [["CPU", s.pal.accent], ["GPU hotspot", s.pal.gpu], ["SSD", s.pal.ram]]
+                                delegate: Caption { required property var modelData; pal: s.pal; size: 0.55 * s.u; text: "● " + modelData[0]; color: modelData[1] }
+                            }
+                        }
+                        Item {
+                            Layout.fillWidth: true; Layout.fillHeight: true
+                            function shift(list) { return list.map(v => v > 0 ? v - 20 : 0); }
+                            HistoryGraph { anchors.fill: parent; maxValue: 80; filled: false; color: s.pal.ram; values: parent.shift(s.sys.ssdTempHistory) }
+                            HistoryGraph { anchors.fill: parent; maxValue: 80; filled: false; color: s.pal.gpu; values: parent.shift(s.sys.gpuTempHistory) }
+                            HistoryGraph { anchors.fill: parent; maxValue: 80; filled: false; color: s.pal.accent; values: parent.shift(s.sys.cpuTempHistory) }
+                        }
+                    }
+                }
             }
         }
     }

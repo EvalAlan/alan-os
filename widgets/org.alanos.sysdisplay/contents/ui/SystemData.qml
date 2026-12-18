@@ -3,6 +3,7 @@ import org.kde.ksysguard.sensors as Sensors
 import org.kde.ksysguard.process as Process
 import org.kde.kitemmodels as KItemModels
 import org.kde.plasma.plasma5support as P5Support
+import "Temps.js" as Temps
 
 // Every number the system display shows, shared by all three styles so switching style keeps
 // the history. Unknown values are NaN (shown as "—").
@@ -25,7 +26,11 @@ Item {
     readonly property real cpuFreqGHz: val(cpuFreqS) / 1000
     property int cpuCount: 0            // threads, from nproc (ksystemstats' cpuCount counts packages)
     property real cpuTemp: NaN          // from k10temp (ksystemstats reports 0 on this CPU)
-    property real loadAverage: NaN
+    property real loadAverage: NaN      // 1 minute
+    property real loadAverage5: NaN
+    property real loadAverage15: NaN
+    property real threadTotal: NaN      // every thread on the system
+    property real processCount: NaN
     property var cores: []
     Instantiator {
         id: coreSensors
@@ -52,6 +57,9 @@ Item {
     readonly property real gpuClockGHz: val(gpuClockS) / 1000
     readonly property real vramUsed: val(vramUsedS)
     readonly property real vramTotal: val(vramTotalS)
+    property real gpuFanPercent: NaN    // the fan's duty, 0–100 (0 when the fan is stopped)
+    property real gpuPowerCap: NaN      // W
+    property real gpuMemClockGHz: NaN
 
     // ---- memory ----
     Sensors.Sensor { id: memUsedS; sensorId: "memory/physical/used"; updateRateLimit: 1000 }
@@ -63,6 +71,14 @@ Item {
     readonly property real memPercent: memUsed / memTotal * 100
     readonly property real swapUsed: val(swapUsedS)
     readonly property real swapTotal: val(swapTotalS)
+    property real memAvailable: NaN     // bytes, from /proc/meminfo
+    property real memCached: NaN
+
+    // ---- temperatures: every sensor the kernel reports, named (see Temps.js) ----
+    property var temps: []      // [{ key, kind, name, value, warn, hot }]
+    readonly property var boardTemps: temps.filter(t => t.kind === "board")
+    readonly property var partTemps: temps.filter(t => t.kind !== "board")
+    readonly property real ssdTemp: { const t = temps.find(t => t.kind === "ssd"); return t ? t.value : NaN; }
 
     // ---- network and disk activity ----
     Sensors.Sensor { id: downS; sensorId: "network/all/download"; updateRateLimit: 1000 }
@@ -73,6 +89,7 @@ Item {
     readonly property real netUp: val(upS)
     readonly property real diskRead: val(diskReadS)
     readonly property real diskWrite: val(diskWriteS)
+    property var addresses: []  // [{ name, address }]: the default route's interface first, then VPNs
 
     // ---- system ----
     Sensors.Sensor { id: hostS; sensorId: "os/system/hostname" }
@@ -95,6 +112,9 @@ Item {
     property var memHistory: []
     property var downHistory: []
     property var upHistory: []
+    property var cpuTempHistory: []
+    property var gpuTempHistory: []     // junction (hotspot)
+    property var ssdTempHistory: []
 
     function push(list, v) {
         const out = list.slice(Math.max(0, list.length - historyLength + 1));
@@ -116,12 +136,18 @@ Item {
             data.memHistory = data.push(data.memHistory, data.memPercent);
             data.downHistory = data.push(data.downHistory, data.netDown);
             data.upHistory = data.push(data.upHistory, data.netUp);
+            data.cpuTempHistory = data.push(data.cpuTempHistory, data.cpuTemp);
+            data.gpuTempHistory = data.push(data.gpuTempHistory, data.gpuJunction);
+            data.ssdTempHistory = data.push(data.ssdTempHistory, data.ssdTemp);
         }
     }
 
     // ---- small reads that ksystemstats doesn't cover ----
-    // CPU temperature (k10temp Tctl) and load average every 2 s; disk usage every 30 s.
-    readonly property string fastCmd: "sh -c 't=; for h in /sys/class/hwmon/hwmon*; do [ \"$(cat $h/name)\" = k10temp ] && t=$(cat $h/temp1_input) && break; done; echo \"$t\"; cat /proc/loadavg'"
+    // Temperatures, GPU fan and clocks, load, process count and memory detail every 2 s
+    // (../code/sensors.sh); disk usage and IP addresses every 30 s.
+    readonly property string fastCmd: "sh '" + decodeURIComponent(Qt.resolvedUrl("../code/sensors.sh").toString().replace(/^file:\/\//, "")) + "'"
+    // the default route's interface, then every interface's IPv4 address
+    readonly property string netCmd: "sh -c 'ip -4 route show default; echo --; ip -4 -br addr'"
     // threads, read once; df is separate and time-limited because a stuck network mount can hang it
     readonly property string threadsCmd: "nproc"
     property string diskCmd: "timeout 5 df -B1 --output=size,used,target -x tmpfs -x devtmpfs -x efivarfs -x overlay -x squashfs -x vfat"
@@ -134,19 +160,50 @@ Item {
             const text = out["stdout"] || "";
             if (source === data.fastCmd) data.parseFast(text);
             else if (source === data.diskCmd) data.parseDisks(text);
+            else if (source === data.netCmd) data.parseAddresses(text);
             else if (source === data.threadsCmd) { const t = parseInt(text); if (t > 0) data.cpuCount = t; }
         }
     }
     Timer { interval: 2000; running: true; repeat: true; triggeredOnStart: true; onTriggered: exec.connectSource(data.fastCmd) }
-    Timer { interval: 30000; running: true; repeat: true; triggeredOnStart: true; onTriggered: exec.connectSource(data.diskCmd) }
+    Timer {
+        interval: 30000; running: true; repeat: true; triggeredOnStart: true
+        onTriggered: { exec.connectSource(data.diskCmd); exec.connectSource(data.netCmd); }
+    }
     Component.onCompleted: exec.connectSource(threadsCmd)
 
+    // sensors.sh output (its header lists the lines)
     function parseFast(text) {
         const lines = text.split("\n");
-        const milli = parseInt(lines[0]);
-        cpuTemp = isFinite(milli) && milli > 0 ? milli / 1000 : NaN;
-        const load = parseFloat((lines[1] || "").split(" ")[0]);
-        loadAverage = isFinite(load) ? load : NaN;
+        const fields = {};
+        lines.forEach(l => { const f = l.trim().split(/\s+/); if (f[0] && f[0] !== "temp") fields[f[0]] = f.slice(1).map(Number); });
+        const pick = (key, i, scale) => { const v = fields[key] ? fields[key][i] : NaN; return isFinite(v) ? v * (scale || 1) : NaN; };
+        temps = Temps.describe(lines);
+        const tctl = temps.find(t => t.key === "k10temp/Tctl" || t.key === "zenpower/Tctl");
+        cpuTemp = tctl ? tctl.value : NaN;
+        gpuFanPercent = pick("gpu", 0, 100 / 255);
+        gpuPowerCap = pick("gpu", 1, 1e-6);
+        gpuMemClockGHz = pick("gpu", 2, 1e-3);
+        loadAverage = pick("load", 0);
+        loadAverage5 = pick("load", 1);
+        loadAverage15 = pick("load", 2);
+        threadTotal = pick("load", 3);
+        processCount = pick("procs", 0);
+        memAvailable = pick("mem", 0, 1024);
+        memCached = pick("mem", 1, 1024);
+    }
+
+    // "default via 10.0.0.1 dev enp10s0 ...", "--", then "enp10s0  UP  10.0.0.5/24" lines
+    function parseAddresses(text) {
+        const parts = text.split("\n--\n"), dflt = ((parts[0] || "").match(/\bdev (\S+)/) || [])[1];
+        const out = [];
+        (parts[1] || "").split("\n").forEach(line => {
+            const f = line.trim().split(/\s+/), addr = (f[2] || "").split("/")[0];
+            if (!addr || f[0] === "lo") return;
+            const name = f[0].split("@")[0];
+            if (name === dflt) out.unshift({ name: name, address: addr });
+            else if (/^(tailscale|wg|tun|zt)/.test(name)) out.push({ name: name, address: addr });
+        });
+        addresses = out;
     }
 
     function parseDisks(text) {
