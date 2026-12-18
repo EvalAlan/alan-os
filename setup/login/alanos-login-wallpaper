@@ -103,6 +103,9 @@ def _kwrite(conf: Path, groups, key, value=None):
 def set_config(image: Path, conf: Path = CONF) -> None:
     _kwrite(conf, ("Greeter",), "WallpaperPluginId", "org.kde.image")
     _kwrite(conf, IMAGE_GROUPS, "Image", "file://" + str(image))
+    # kwriteconfig6 creates a missing file as 0600, and the greeter (user plasmalogin) then
+    # can't read it and shows the stock wallpaper.
+    os.chmod(conf, 0o644)
 
 
 def reset_config(conf: Path = CONF) -> None:
