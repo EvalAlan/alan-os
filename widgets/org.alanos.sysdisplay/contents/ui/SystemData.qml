@@ -162,9 +162,11 @@ Item {
         disks = out;
     }
 
-    // ---- top processes by CPU, every 2 s ----
+    // ---- top processes by CPU ----
+    // Watching every process costs about 1% of a core, so it runs in short bursts: on for
+    // 3 s (two samples, enough for CPU use), then off; the list refreshes every 10 s.
     property var processes: []  // [{ name, cpu (% of the whole CPU), memory (bytes, NaN if unknown) }]
-    Process.ProcessDataModel { id: procModel; enabled: true; enabledAttributes: ["name", "usage", "vmRSS"] }
+    Process.ProcessDataModel { id: procModel; enabled: false; enabledAttributes: ["name", "usage", "vmRSS"] }
     KItemModels.KSortFilterProxyModel {
         id: procSorted
         sourceModel: procModel
@@ -179,7 +181,12 @@ Item {
         return parseFloat(m[1]) * (mult[m[2]] || 1);
     }
     Timer {
-        interval: 2000; running: true; repeat: true
+        interval: 10000; running: true; repeat: true; triggeredOnStart: true
+        onTriggered: { procModel.enabled = true; readProcesses.restart(); }
+    }
+    Timer {
+        id: readProcesses
+        interval: 3000
         onTriggered: {
             const rows = [], n = Math.min(5, procSorted.rowCount());
             for (let r = 0; r < n; r++) {
@@ -191,6 +198,7 @@ Item {
                 });
             }
             data.processes = rows;
+            procModel.enabled = false;
         }
     }
 }

@@ -1,4 +1,4 @@
-"""Tests for src/sysdisplay.py, which writes the system display widget's Palette.qml
+"""Tests for src/sysdisplay.py, which writes the system display widget's SysPalette.qml
 from palette.env and palette-light.env. Run: python3 -I -m unittest discover -s tests -v
 """
 import importlib.util
@@ -51,10 +51,21 @@ class PaletteTests(unittest.TestCase):
 
     def test_cli_writes_file(self):
         with tempfile.TemporaryDirectory() as d:
-            out = Path(d) / "sub" / "Palette.qml"
+            out = Path(d) / "sub" / "SysPalette.qml"
             rc = sysdisplay.main([str(ROOT / "palette.env"), str(ROOT / "palette-light.env"), str(out)])
             self.assertEqual(rc, 0)
             self.assertIn("QtObject {", out.read_text())
+
+
+class WidgetFileTests(unittest.TestCase):
+    # QtQuick's own types win over same-named files in the widget folder, silently.
+    QT_TYPES = {"Palette", "Text", "Item", "Rectangle", "Image", "Row", "Column", "Grid", "Loader",
+                "Repeater", "Timer", "Canvas", "Shape", "Glow", "Window", "Label", "Gradient", "Behavior"}
+
+    def test_no_file_shadows_a_qtquick_type(self):
+        ui = ROOT / "widgets" / "org.alanos.sysdisplay" / "contents" / "ui"
+        clashes = sorted(p.stem for p in ui.glob("*.qml") if p.stem in self.QT_TYPES - {"Glow"})
+        self.assertEqual(clashes, [])
 
 
 if __name__ == "__main__":

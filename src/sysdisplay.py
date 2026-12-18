@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Alan-OS: write the system display widget's Palette.qml from the dark and light palettes.
-Usage: python3 -I src/sysdisplay.py palette.env palette-light.env OUT/Palette.qml
+"""Alan-OS: write the system display widget's SysPalette.qml from the dark and light palettes.
+Usage: python3 -I src/sysdisplay.py palette.env palette-light.env OUT/SysPalette.qml
 """
 import math
 import re

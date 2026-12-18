@@ -1,6 +1,7 @@
 import QtQuick
+import QtQuick.Shapes
 
-// A scrolling history graph: line with a glow and an optional fade-down fill.
+// A scrolling history graph: line with a glow and an optional fade-down fill, drawn on the GPU.
 // values: numbers, newest last. maxValue 0 = scale to the largest value shown.
 Item {
     id: graph
@@ -11,40 +12,46 @@ Item {
     property real lineWidth: 1.6
     property bool glow: true
 
+    readonly property real peak: {
+        if (maxValue > 0) return maxValue;
+        const m = values.length ? Math.max.apply(null, values) * 1.15 : 0;
+        return m > 0 ? m : 1;
+    }
+    readonly property var points: {
+        const v = values, n = v.length, out = [];
+        if (n < 2) return out;
+        const step = width / (n - 1), pad = lineWidth, h = height;
+        for (let i = 0; i < n; i++)
+            out.push(Qt.point(i * step, h - pad - Math.max(0, Math.min(1, v[i] / peak)) * (h - 2 * pad)));
+        return out;
+    }
+
     layer.enabled: glow
     layer.effect: Glow { color: graph.color }
 
-    Canvas {
-        id: canvas
+    Shape {
         anchors.fill: parent
-        renderStrategy: Canvas.Cooperative
-        onPaint: {
-            const ctx = getContext("2d"), w = width, h = height, v = graph.values;
-            ctx.reset();
-            if (!v || v.length < 2) return;
-            let top = graph.maxValue;
-            if (top <= 0) { top = Math.max.apply(null, v) * 1.15; if (top <= 0) top = 1; }
-            const step = w / Math.max(1, v.length - 1), pad = graph.lineWidth;
-            const y = x => h - pad - Math.max(0, Math.min(1, x / top)) * (h - 2 * pad);
-            ctx.beginPath();
-            ctx.moveTo(0, y(v[0]));
-            for (let i = 1; i < v.length; i++) ctx.lineTo(i * step, y(v[i]));
-            if (graph.filled) {
-                ctx.save();
-                ctx.lineTo((v.length - 1) * step, h); ctx.lineTo(0, h); ctx.closePath();
-                const g = ctx.createLinearGradient(0, 0, 0, h);
-                g.addColorStop(0, Qt.rgba(graph.color.r, graph.color.g, graph.color.b, 0.42));
-                g.addColorStop(1, Qt.rgba(graph.color.r, graph.color.g, graph.color.b, 0));
-                ctx.fillStyle = g; ctx.fill();
-                ctx.restore();
-                ctx.beginPath();
-                ctx.moveTo(0, y(v[0]));
-                for (let i = 1; i < v.length; i++) ctx.lineTo(i * step, y(v[i]));
+        visible: graph.points.length > 1
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            strokeColor: "transparent"
+            fillGradient: LinearGradient {
+                x1: 0; y1: 0; x2: 0; y2: graph.height
+                GradientStop { position: 0; color: Qt.rgba(graph.color.r, graph.color.g, graph.color.b, graph.filled ? 0.42 : 0) }
+                GradientStop { position: 1; color: Qt.rgba(graph.color.r, graph.color.g, graph.color.b, 0) }
             }
-            ctx.lineWidth = graph.lineWidth; ctx.lineJoin = "round";
-            ctx.strokeStyle = graph.color; ctx.stroke();
+            startX: 0; startY: graph.height
+            PathPolyline { path: graph.points }
+            PathLine { x: graph.width; y: graph.height }
+            PathLine { x: 0; y: graph.height }
+        }
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: graph.color
+            strokeWidth: graph.lineWidth
+            joinStyle: ShapePath.RoundJoin
+            capStyle: ShapePath.RoundCap
+            PathPolyline { path: graph.points }
         }
     }
-    onValuesChanged: canvas.requestPaint()
-    onColorChanged: canvas.requestPaint()
 }

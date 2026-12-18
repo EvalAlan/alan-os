@@ -11,7 +11,6 @@ Item {
     Rectangle {
         height: parent.height; radius: height / 2
         width: parent.width * (isFinite(meter.value) ? Math.max(0, Math.min(100, meter.value)) / 100 : 0)
-        Behavior on width { NumberAnimation { duration: 500; easing.type: Easing.OutCubic } }
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0; color: Qt.rgba(meter.color.r, meter.color.g, meter.color.b, 0.55) }

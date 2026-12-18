@@ -46,7 +46,7 @@ test_add_skips_one_screen_and_duplicates() {
   setup_env
   "$ROOT/setup/sysdisplay.sh" > /dev/null 2>&1
   local ok=0 msg=""
-  grep -q 'ds.length < 2' "$CALLS" || { ok=1; msg="no one-screen check"; }
+  grep -q 'screenCount < 2' "$CALLS" || { ok=1; msg="no connected-screens check"; }
   grep -q 'widgets("org.alanos.sysdisplay").length' "$CALLS" || { ok=1; msg+=" no duplicate check"; }
   check test_add_skips_one_screen_and_duplicates $ok "$msg"
   teardown_env
