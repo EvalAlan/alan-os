@@ -7,7 +7,7 @@ PASS=0; FAIL=0
 
 setup_env() {
   T=$(mktemp -d)
-  export XDG_STATE_HOME=$T/state XDG_CONFIG_HOME=$T/config PLM_HOME=$T/plmhome ALANOS_FONT_DIR=$T/fonts XDG_DATA_HOME=$T/data
+  export XDG_STATE_HOME=$T/state XDG_CONFIG_HOME=$T/config PLM_HOME=$T/plmhome ALANOS_FONT_DIR=$T/fonts XDG_DATA_HOME=$T/data ALANOS_LIBEXEC=$T/libexec ALANOS_POLKIT_DIR=$T/polkit
   mkdir -p "$T/bin" "$XDG_CONFIG_HOME" "$PLM_HOME"
   export CALLS=$T/calls.log STUB_DM=cosmic-greeter.service STUB_UNITS="cosmic-greeter.service plasmalogin.service"
   : > "$CALLS"
@@ -24,6 +24,10 @@ EOF
 #!/bin/bash
 echo "sudo $*" >> "$CALLS"
 [[ $1 == chown ]] && exit 0
+if [[ $1 == install ]]; then  # tests run unprivileged: drop owner/group flags
+  a=(); skip=0; for x in "$@"; do ((skip)) && { skip=0; continue; }; [[ $x == -o || $x == -g ]] && { skip=1; continue; }; a+=("$x"); done
+  exec "${a[@]}"
+fi
 exec "$@"
 EOF
   chmod +x "$T/bin/"*
@@ -124,7 +128,22 @@ test_greeter_settings_written() {
   teardown_env
 }
 
+test_wallpaper_helper_installed_and_removed() {
+  setup_env
+  "$ROOT/setup/login.sh" --yes > /dev/null 2>&1
+  local ok=0 msg="" rule=$ALANOS_POLKIT_DIR/49-alanos-login-wallpaper.rules
+  [[ -x $ALANOS_LIBEXEC/alanos-login-wallpaper ]] || { ok=1; msg="no helper"; }
+  grep -q "subject.user == \"$(id -un)\"" "$rule" 2>/dev/null || { ok=1; msg+=" rule not for this user"; }
+  grep -q "$ALANOS_LIBEXEC/alanos-login-wallpaper" "$rule" 2>/dev/null || { ok=1; msg+=" rule not for helper"; }
+  grep -q "@USER@\|@HELPER@" "$rule" 2>/dev/null && { ok=1; msg+=" placeholders left"; }
+  "$ROOT/setup/login.sh" undo --yes > /dev/null 2>&1
+  [[ -e $ALANOS_LIBEXEC/alanos-login-wallpaper || -e $rule ]] && { ok=1; msg+=" not removed on undo"; }
+  check test_wallpaper_helper_installed_and_removed $ok "$msg"
+  teardown_env
+}
+
 test_records_original_dm
+test_wallpaper_helper_installed_and_removed
 test_state_not_overwritten
 test_no_plm_non_arch
 test_undo_restores

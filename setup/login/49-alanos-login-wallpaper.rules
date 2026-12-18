@@ -1,0 +1,9 @@
+// Alan-OS: let @USER@ copy a wallpaper span tile to the login screen without a password.
+// Only this one helper, only for that user, only from an active local session.
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.policykit.exec" &&
+        action.lookup("program") == "@HELPER@" &&
+        subject.user == "@USER@" && subject.local && subject.active) {
+        return polkit.Result.YES;
+    }
+});
