@@ -175,6 +175,27 @@ script changes the lock screen wallpaper (`$tile` is the new middle tile):
 If the login screen doesn't appear after a reboot, press Ctrl+Alt+F3, log in, run
 `sudo systemctl enable --force cosmic-greeter.service` (or the display manager you had), and reboot.
 
+## System Display (optional)
+
+A live readout of the computer that fills one screen: CPU (every thread), GPU, memory, disks,
+network, uptime and the busiest processes, in Alan-OS glass over the wallpaper. `./install.sh`
+installs the widget. Put it on the right-most monitor (all monitors need to be on):
+
+```
+setup/sysdisplay.sh --dry-run   # show the Plasma script it would run
+setup/sysdisplay.sh             # add it to the right-most monitor's desktop
+setup/sysdisplay.sh undo        # take it off every desktop
+```
+
+Right-click it, then **Configure System Display → Style**, to pick one of three looks:
+**Glass column** (one frosted column down the right side), **Instrument panel** (the whole screen
+as glass tiles) or **Floating type** (thin type and glowing graphs straight on the wallpaper).
+It follows light and dark mode and costs well under 1% of a CPU core.
+
+| Glass column | Instrument panel | Floating type |
+|---|---|---|
+| ![Glass column](docs/superpowers/notes/sysdisplay/col.jpg) | ![Instrument panel](docs/superpowers/notes/sysdisplay/panel.jpg) | ![Floating type](docs/superpowers/notes/sysdisplay/float.jpg) |
+
 ## Omarchy-style shortcuts (optional)
 
 ```sh
