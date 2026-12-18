@@ -85,11 +85,27 @@ StyleBase {
                     Text { text: s.sys.hostname; color: s.pal.text; font.family: s.uiFont; font.pixelSize: 1 * s.u; font.weight: Font.Medium; font.capitalization: Font.Capitalize }
                     Caption { pal: s.pal; size: 0.6 * s.u; text: [s.sys.osName, s.sys.plasmaVersion ? "Plasma " + s.sys.plasmaVersion : "", s.sys.kernel ? "kernel " + s.sys.kernel : ""].filter(x => x).join(" · ") }
                 }
+                // while a game runs with MangoHud: its frame rate
+                Rectangle { visible: s.sys.gaming; Layout.preferredWidth: 1; Layout.preferredHeight: 2.4 * s.u; color: s.pal.track }
+                Column {
+                    visible: s.sys.gaming
+                    Row {
+                        Text { id: fpsNum; text: Fmt.num(s.sys.gameFps); color: s.pal.accent; font.family: s.uiFont; font.pixelSize: 2.4 * s.u; font.weight: Font.ExtraLight }
+                        Text { text: " fps"; color: s.pal.subtext; font.family: s.uiFont; font.pixelSize: 0.9 * s.u; anchors.baseline: fpsNum.baseline }
+                    }
+                }
+                Column {
+                    visible: s.sys.gaming
+                    Text { text: s.sys.gameName; color: s.pal.text; font.family: s.uiFont; font.pixelSize: 1 * s.u; font.weight: Font.Medium; elide: Text.ElideRight; width: Math.min(implicitWidth, 14 * s.u) }
+                    Caption { pal: s.pal; size: 0.6 * s.u; text: Fmt.num(s.sys.gameFrametime, 1) + " ms a frame" }
+                }
+                HistoryGraph { visible: s.sys.gaming; Layout.preferredWidth: 9 * s.u; Layout.preferredHeight: 2.6 * s.u; values: s.sys.fpsHistory; maxValue: 0; filled: false; color: s.pal.accent }
                 Item { Layout.fillWidth: true }
                 Pair { label: "up"; value: Fmt.duration(s.sys.uptime) }
                 Pair { label: "load"; value: [s.sys.loadAverage, s.sys.loadAverage5, s.sys.loadAverage15].map(v => Fmt.num(v, 2)).join(" ") }
-                Pair { label: "procs"; value: Fmt.num(s.sys.processCount) }
-                Pair { label: "threads"; value: Fmt.num(s.sys.threadTotal) }
+                // a game's frame rate takes their room
+                Pair { visible: !s.sys.gaming; label: "procs"; value: Fmt.num(s.sys.processCount) }
+                Pair { visible: !s.sys.gaming; label: "threads"; value: Fmt.num(s.sys.threadTotal) }
                 Text {
                     readonly property var status: Temps.status(s.sys.temps)
                     text: status.text

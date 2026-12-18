@@ -46,6 +46,9 @@ run setup/lockscreen.sh remove
 echo "- terminal colours"
 run setup/terminal-colors.sh undo
 
+echo "- MangoHud: the frame-rate log for the System Display"
+run setup/mangohud-log.sh undo
+
 # 2. Panels
 # The System Display sits on a desktop, which a panel restore doesn't touch. Remove it first,
 # while plasmashell is still running (the restore below restarts it).
