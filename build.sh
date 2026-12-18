@@ -10,6 +10,8 @@ DARK_SCHEME=$(system_asset color-schemes/BreezeDark.colors) ||
     { echo "Missing the installed Breeze Dark color scheme." >&2; exit 1; }
 LIGHT_SCHEME=$(system_asset color-schemes/BreezeLight.colors) ||
     { echo "Missing the installed Breeze Light color scheme." >&2; exit 1; }
+LOCKSCREEN=${ALANOS_LOCKSCREEN_SRC:-$(system_asset plasma/shells/org.kde.plasma.desktop/contents/lockscreen/LockScreenUi.qml)} &&
+    LOCKSCREEN=${LOCKSCREEN%/LockScreenUi.qml} || LOCKSCREEN=
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 rm -rf build; mkdir -p build/color-schemes build/plasma/desktoptheme build/aurorae
 
@@ -55,6 +57,11 @@ PY
     python3 -I src/terminals.py build/terminals "$name" "$id"
     base=WhiteSur-dark; [[ $VARIANT == light ]] && base=WhiteSur-light
     python3 -I src/icons.py "build/icons/$id" "$name" "$base"
+    # lock screen: restyled copy of Plasma's; on any mismatch keep the stock one
+    if [[ -n $LOCKSCREEN ]]; then
+      python3 -I src/lockscreen.py "$LOCKSCREEN" "build/lockscreen/$id" ||
+        echo "Skipping the Alan-OS lock screen; the stock Plasma one stays in use." >&2
+    fi
   )
 }
 variant palette.env       AlanOS      "Alan-OS"       "$DARK_SCHEME"
