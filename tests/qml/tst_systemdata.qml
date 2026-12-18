@@ -32,6 +32,7 @@ Item {
             ok("memory available and cached", d.memAvailable > 0 && d.memAvailable <= d.memTotal && d.memCached > 0, d.memAvailable + " " + d.memCached);
             ok("temperature history grows", d.cpuTempHistory.length >= 3, d.cpuTempHistory.length);
             ok("default route address first", d.addresses.length > 0 && /^\d+\.\d+\.\d+\.\d+$/.test(d.addresses[0].address), JSON.stringify(d.addresses));
+            ok("no game without a fresh MangoHud log", d.gaming === (d.gameName !== "") && (d.gaming || (isNaN(d.gameFps) && d.fpsHistory.length === 0)), d.gameName);
             ok("disks listed", d.disks.length > 0 && d.disks.every(x => x.total > 0 && x.percent >= 0 && x.percent <= 100), JSON.stringify(d.disks.map(x => x.name)));
             ok("processes listed", d.processes.length >= 1 && d.processes.length <= 5 && d.processes.every(p => p.name.length > 0 && isFinite(p.cpu)), JSON.stringify(d.processes.map(p => p.name)));
             ok("missing sensor is unknown", isNaN(d.val(bogus)));

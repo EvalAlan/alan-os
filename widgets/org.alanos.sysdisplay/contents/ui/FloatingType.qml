@@ -19,6 +19,7 @@ StyleBase {
         property real peak: 100
         property color color: s.pal.accent
         property color valueColor: s.ink
+        property bool filled: true
         Layout.fillWidth: true
         Layout.bottomMargin: 1.6 * s.u
         spacing: 0.5 * s.u
@@ -28,7 +29,7 @@ StyleBase {
             Text { text: line.value; color: line.valueColor; font.family: s.uiFont; font.pixelSize: 2.4 * s.u; font.weight: Font.ExtraLight }
             Text { text: line.sub; color: s.inkSoft; font.family: s.mono; font.pixelSize: 0.75 * s.u; Layout.alignment: Qt.AlignBaseline }
         }
-        HistoryGraph { Layout.fillWidth: true; Layout.preferredHeight: 1.7 * s.u; values: line.history; maxValue: line.peak; color: line.color; lineWidth: 1.3 }
+        HistoryGraph { Layout.fillWidth: true; Layout.preferredHeight: 1.7 * s.u; values: line.history; maxValue: line.peak; color: line.color; lineWidth: 1.3; filled: line.filled }
     }
 
     Item {
@@ -63,6 +64,13 @@ StyleBase {
                 size: 0.6 * s.u; color: s.inkSoft; font.letterSpacing: 0.35 * 0.6 * s.u * 2
                 text: [Qt.formatDate(new Date(), "dddd"), s.sys.hostname, "up " + Fmt.duration(s.sys.uptime)].filter(x => x).join(" · ")
             }
+            // while a game runs with MangoHud: its frame rate
+            Line {
+                visible: s.sys.gaming
+                label: "FPS"; value: Fmt.num(s.sys.gameFps)
+                sub: s.sys.gameName + " · " + Fmt.num(s.sys.gameFrametime, 1) + " ms"
+                history: s.sys.fpsHistory; peak: 0; filled: false; color: s.pal.accent
+            }
             Line {
                 label: "CPU"; value: Fmt.pct(s.sys.cpuUsage)
                 sub: Fmt.num(s.sys.cpuFreqGHz, 1) + " GHz · " + Fmt.temp(s.sys.cpuTemp)
@@ -81,7 +89,7 @@ StyleBase {
             Line {
                 id: net
                 label: "NET"; value: Fmt.rateParts(s.sys.netDown).value
-                sub: (Fmt.rateParts(s.sys.netDown).unit + " ↓ · ").trimStart() + Fmt.rate(s.sys.netUp) + " ↑"
+                sub: (Fmt.rateParts(s.sys.netDown).unit + " ↓ · ").replace(/^\s+/, "") + Fmt.rate(s.sys.netUp) + " ↑"
                 history: s.sys.downHistory; peak: Math.max(1, Math.max.apply(null, s.sys.downHistory) * 1.15); color: s.pal.accent
             }
             Repeater {

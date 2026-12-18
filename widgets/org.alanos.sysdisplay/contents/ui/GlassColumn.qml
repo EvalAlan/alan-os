@@ -47,6 +47,14 @@ StyleBase {
                 Item { Layout.fillWidth: true }
             }
 
+            // while a game runs with MangoHud: its frame rate
+            Section {
+                visible: s.sys.gaming
+                title: s.sys.gameName; pal: s.pal; u: s.u; mono: s.mono
+                detail: Fmt.num(s.sys.gameFps) + " fps · " + Fmt.num(s.sys.gameFrametime, 1) + " ms"
+                HistoryGraph { Layout.fillWidth: true; Layout.preferredHeight: 1.8 * s.u; values: s.sys.fpsHistory; maxValue: 0; filled: false; color: s.pal.accent }
+            }
+
             // CPU
             Section {
                 title: "CPU"; pal: s.pal; u: s.u; mono: s.mono

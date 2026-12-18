@@ -4,6 +4,7 @@ import org.kde.ksysguard.process as Process
 import org.kde.kitemmodels as KItemModels
 import org.kde.plasma.plasma5support as P5Support
 import "Temps.js" as Temps
+import "Game.js" as Game
 
 // Every number the system display shows, shared by all three styles so switching style keeps
 // the history. Unknown values are NaN (shown as "—").
@@ -89,6 +90,13 @@ Item {
     readonly property real netUp: val(upS)
     readonly property real diskRead: val(diskReadS)
     readonly property real diskWrite: val(diskWriteS)
+    // ---- the game running with MangoHud's log on (setup/mangohud-log.sh) ----
+    property string gameName: ""        // "" when no game is running
+    readonly property bool gaming: gameName !== ""
+    property real gameFps: NaN
+    property real gameFrametime: NaN    // ms
+    property var fpsHistory: []         // this game only
+
     property var addresses: []  // [{ name, address }]: the default route's interface first, then VPNs
 
     // ---- system ----
@@ -139,6 +147,7 @@ Item {
             data.cpuTempHistory = data.push(data.cpuTempHistory, data.cpuTemp);
             data.gpuTempHistory = data.push(data.gpuTempHistory, data.gpuJunction);
             data.ssdTempHistory = data.push(data.ssdTempHistory, data.ssdTemp);
+            data.fpsHistory = data.gaming ? data.push(data.fpsHistory, data.gameFps) : [];
         }
     }
 
@@ -148,6 +157,8 @@ Item {
     readonly property string fastCmd: "sh '" + decodeURIComponent(Qt.resolvedUrl("../code/sensors.sh").toString().replace(/^file:\/\//, "")) + "'"
     // the default route's interface, then every interface's IPv4 address
     readonly property string netCmd: "sh -c 'ip -4 route show default; echo --; ip -4 -br addr'"
+    // MangoHud's log folder (setup/mangohud-log.sh): MangoHud won't make it, and old logs go
+    readonly property string gameLogsCmd: "sh -c 'd=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/mangohud; mkdir -p -m 700 \"$d\" && find \"$d\" -maxdepth 1 -name \"*.csv\" -mmin +60 -delete'"
     // threads, read once; df is separate and time-limited because a stuck network mount can hang it
     readonly property string threadsCmd: "nproc"
     property string diskCmd: "timeout 5 df -B1 --output=size,used,target -x tmpfs -x devtmpfs -x efivarfs -x overlay -x squashfs -x vfat"
@@ -167,7 +178,7 @@ Item {
     Timer { interval: 2000; running: true; repeat: true; triggeredOnStart: true; onTriggered: exec.connectSource(data.fastCmd) }
     Timer {
         interval: 30000; running: true; repeat: true; triggeredOnStart: true
-        onTriggered: { exec.connectSource(data.diskCmd); exec.connectSource(data.netCmd); }
+        onTriggered: { exec.connectSource(data.diskCmd); exec.connectSource(data.netCmd); exec.connectSource(data.gameLogsCmd); }
     }
     Component.onCompleted: exec.connectSource(threadsCmd)
 
@@ -190,6 +201,11 @@ Item {
         processCount = pick("procs", 0);
         memAvailable = pick("mem", 0, 1024);
         memCached = pick("mem", 1, 1024);
+        const game = Game.parse(lines, Date.now() / 1000);
+        if (!game || game.name !== gameName) fpsHistory = [];
+        gameName = game ? game.name : "";
+        gameFps = game ? game.fps : NaN;
+        gameFrametime = game ? game.frametime : NaN;
     }
 
     // "default via 10.0.0.1 dev enp10s0 ...", "--", then "enp10s0  UP  10.0.0.5/24" lines

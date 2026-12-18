@@ -101,6 +101,7 @@ cfg kdeglobals KDE DefaultDarkLookAndFeel org.alanos.desktop
 ./setup/kwin-and-desktop.sh
 ./setup/lockscreen.sh install "$ID"
 if ((LIGHT)); then ./setup/terminal-colors.sh --light; else ./setup/terminal-colors.sh; fi
+./setup/mangohud-log.sh
 
 if ((LAYOUT)); then
   read -r -p "Replace ALL current panels with the Alan-OS layout? [y/N] " ok
