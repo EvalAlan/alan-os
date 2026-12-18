@@ -40,6 +40,9 @@ if [[ -f $ALANOS_STATE/login-dm ]]; then
   setup/login.sh "${a[@]}" || echo "  Couldn't switch the login screen back; see the message above."
 fi
 
+echo "- lock screen: back to Plasma's own (from the next login)"
+run setup/lockscreen.sh remove
+
 echo "- terminal colours"
 run setup/terminal-colors.sh undo
 

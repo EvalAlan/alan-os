@@ -98,6 +98,7 @@ cfg ksplashrc KSplash Engine KSplashQML
 cfg kdeglobals KDE DefaultLightLookAndFeel org.alanos.light.desktop
 cfg kdeglobals KDE DefaultDarkLookAndFeel org.alanos.desktop
 ./setup/kwin-and-desktop.sh
+./setup/lockscreen.sh install "$ID"
 if ((LIGHT)); then ./setup/terminal-colors.sh --light; else ./setup/terminal-colors.sh; fi
 
 if ((LAYOUT)); then
