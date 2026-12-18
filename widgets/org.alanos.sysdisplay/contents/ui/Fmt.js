@@ -30,10 +30,10 @@ function duration(s) {
     return (d ? d + "d " : "") + (d || h ? h + "h " : "") + m + "m";
 }
 
-// colour for a temperature: normal, amber from 75 °C, red from 90 °C
-function tempColor(v, normal, warn, hot) {
+// colour for a temperature: normal, amber from warnAt (75 °C), red from hotAt (90 °C)
+function tempColor(v, normal, warn, hot, warnAt, hotAt) {
     if (!known(v)) return normal;
-    return v >= 90 ? hot : v >= 75 ? warn : normal;
+    return v >= (hotAt || 90) ? hot : v >= (warnAt || 75) ? warn : normal;
 }
 
 // colour for a fill level: amber from 85 %

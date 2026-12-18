@@ -21,6 +21,17 @@ Item {
             ok("uptime", d.uptime > 0, d.uptime);
             ok("cpu temperature (k10temp)", d.cpuTemp > 10 && d.cpuTemp < 110, d.cpuTemp);
             ok("load average", isFinite(d.loadAverage), d.loadAverage);
+            ok("5 and 15 minute load", isFinite(d.loadAverage5) && isFinite(d.loadAverage15), d.loadAverage5 + " " + d.loadAverage15);
+            ok("process and thread counts", d.processCount > 10 && d.threadTotal >= d.processCount, d.processCount + " " + d.threadTotal);
+            ok("temperatures named", d.temps.length >= 3 && d.temps.every(t => t.name.length > 0 && t.value > 0 && t.warn < t.hot), JSON.stringify(d.temps.map(t => t.name + " " + t.value)));
+            ok("cpu temperature is in the list", d.temps.some(t => t.kind === "cpu" && t.value === d.cpuTemp));
+            ok("parts and board split the list", d.partTemps.length + d.boardTemps.length === d.temps.length);
+            ok("gpu power cap", d.gpuPowerCap > 50, d.gpuPowerCap);
+            ok("gpu memory clock", d.gpuMemClockGHz > 0, d.gpuMemClockGHz);
+            ok("gpu fan duty", d.gpuFanPercent >= 0 && d.gpuFanPercent <= 100, d.gpuFanPercent);
+            ok("memory available and cached", d.memAvailable > 0 && d.memAvailable <= d.memTotal && d.memCached > 0, d.memAvailable + " " + d.memCached);
+            ok("temperature history grows", d.cpuTempHistory.length >= 3, d.cpuTempHistory.length);
+            ok("default route address first", d.addresses.length > 0 && /^\d+\.\d+\.\d+\.\d+$/.test(d.addresses[0].address), JSON.stringify(d.addresses));
             ok("disks listed", d.disks.length > 0 && d.disks.every(x => x.total > 0 && x.percent >= 0 && x.percent <= 100), JSON.stringify(d.disks.map(x => x.name)));
             ok("processes listed", d.processes.length >= 1 && d.processes.length <= 5 && d.processes.every(p => p.name.length > 0 && isFinite(p.cpu)), JSON.stringify(d.processes.map(p => p.name)));
             ok("missing sensor is unknown", isNaN(d.val(bogus)));
