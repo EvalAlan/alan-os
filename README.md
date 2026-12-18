@@ -143,6 +143,38 @@ Pinned apps and screen: `launchers=` and `screen=` in `~/.config/crystal-dock/KD
 value must stay in quotes). The script only writes that file the first time, so your pins are kept.
 The dock reloads its configured screen when the set of connected displays changes.
 
+## Lock screen and login screen (optional login part)
+
+`./install.sh` gives the lock screen the Alan-OS look: a large clock with the date at the top,
+and a slate glass password field with a teal focus ring. Media controls also sit on glass. It is a restyled copy of
+your installed Plasma lock screen, rebuilt each time you run `./install.sh`. If a Plasma update
+changes the lock screen too much, the build keeps the stock one. Plasma also falls back to its
+own lock screen if ours fails to load. Wayland sessions only. It takes effect at the next login.
+
+The login screen is separate and needs sudo. `setup/login.sh` switches to KDE's Plasma Login Manager:
+
+```sh
+setup/login.sh --dry-run   # show what it would do
+setup/login.sh             # install if needed, copy settings, switch at the next boot
+setup/login.sh undo        # go back to the login screen you had before
+```
+
+It copies your Alan-OS colours, accent, fonts and cursor to the login screen and nothing else
+from your settings. The login screen can't read your home folder, so fonts installed only for
+you are copied to `/usr/local/share/fonts/alanos`, and the login screen uses Breeze icons. Its
+layout is KDE's own; Plasma Login Manager doesn't support themes. It also installs a small helper,
+`/usr/local/libexec/alanos-login-wallpaper`, and a polkit rule that lets only you run it, so the
+login wallpaper can follow your wallpaper. The helper copies only PNG, JPEG or WebP files from
+`~/Pictures/Wallpapers/spans/`. To keep it in step with `wallpaper-span`, add this after the
+script changes the lock screen wallpaper (`$tile` is the new middle tile):
+
+```sh
+[ -x /usr/local/libexec/alanos-login-wallpaper ] && pkexec /usr/local/libexec/alanos-login-wallpaper "$tile"
+```
+
+If the login screen doesn't appear after a reboot, press Ctrl+Alt+F3, log in, run
+`sudo systemctl enable --force cosmic-greeter.service` (or the display manager you had), and reboot.
+
 ## Omarchy-style shortcuts (optional)
 
 ```sh

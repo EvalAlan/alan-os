@@ -11,6 +11,10 @@ source setup/lib.sh
 PLM=plasmalogin.service
 PLM_HOME=${PLM_HOME:-/var/lib/plasmalogin}
 FONT_DIR=${ALANOS_FONT_DIR:-/usr/local/share/fonts/alanos}
+LIBEXEC=${ALANOS_LIBEXEC:-/usr/local/libexec}
+POLKIT_DIR=${ALANOS_POLKIT_DIR:-/etc/polkit-1/rules.d}
+HELPER=$LIBEXEC/alanos-login-wallpaper
+RULE=$POLKIT_DIR/49-alanos-login-wallpaper.rules
 STATE=$ALANOS_STATE/login-dm
 UNDO=0 DRY=0 YES=0 PACMAN=1
 for a in "$@"; do case $a in
@@ -43,6 +47,7 @@ if ((UNDO)); then
   ask "Switch back now?" || exit 0
   run sudo systemctl disable "$PLM"
   run sudo systemctl enable "$dm"
+  run sudo rm -f "$HELPER" "$RULE"
   ((DRY)) || rm -f "$STATE"
   exit 0
 fi
@@ -86,7 +91,18 @@ while IFS= read -r fam; do
   run sudo fc-cache -f "$FONT_DIR"
 done <<< "$fonts"
 
-# 4. Switch (takes effect after a reboot)
+# 4. Wallpaper: a small helper copies the current span tile; wallpaper-span calls it on each change
+echo "Installing the login wallpaper helper and a polkit rule that lets only $(id -un) run it."
+run sudo install -D -m 755 -o root -g root setup/login/alanos-login-wallpaper "$HELPER"
+sed -e "s|@USER@|$(id -un)|g" -e "s|@HELPER@|$HELPER|g" setup/login/49-alanos-login-wallpaper.rules > "$TMP/rule"
+run sudo install -D -m 644 -o root -g root "$TMP/rule" "$POLKIT_DIR/49-alanos-login-wallpaper.rules"
+img=$(kreadconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image 2>/dev/null || true)
+img=${img#file://}
+if [[ -f $img ]] && ! ((DRY)); then
+  sudo "$HELPER" "$img" >/dev/null || echo "  (couldn't set the login wallpaper from $img)"
+fi
+
+# 5. Switch (takes effect after a reboot)
 echo
 recovery "$orig"
 echo
