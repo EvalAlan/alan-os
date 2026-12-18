@@ -34,6 +34,12 @@ if [[ -f ~/.config/autostart/crystal-dock.desktop || -f ~/.config/systemd/user/a
   run rm -f ~/.config/autostart/crystal-dock.desktop ~/.config/systemd/user/alanos-dock.service
 fi
 
+if [[ -f $ALANOS_STATE/login-dm ]]; then
+  echo "- login screen: switching back to $(cat "$ALANOS_STATE/login-dm") (needs sudo, takes effect after a reboot)"
+  a=(undo); ((YES)) && a+=(--yes); ((DRY)) && a+=(--dry-run)
+  setup/login.sh "${a[@]}" || echo "  Couldn't switch the login screen back; see the message above."
+fi
+
 echo "- terminal colours"
 run setup/terminal-colors.sh undo
 
