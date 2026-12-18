@@ -1,6 +1,6 @@
 # Alan-OS system display: design
 
-Date: 2026-12-18. Status: awaiting Alan's approval.
+Date: 2026-12-18. Status: approved by Alan, 2026-12-18.
 
 ## Intent
 
