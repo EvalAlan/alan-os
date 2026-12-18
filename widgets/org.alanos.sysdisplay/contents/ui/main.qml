@@ -30,6 +30,8 @@ PlasmoidItem {
         light: Kirigami.Theme.backgroundColor.hslLightness > 0.5
     }
     SystemData { id: systemData }
+    // Plasma keeps a desktop widget's saved size; this display always fills its desktop
+    FillDesktop { applet: root }
 
     fullRepresentation: Item {
         Layout.minimumWidth: Kirigami.Units.gridUnit * 20
