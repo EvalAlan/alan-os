@@ -26,7 +26,8 @@ Item {
             anchors.fill: parent
             visible: false
             sourceItem: glass.wallpaper
-            live: true
+            // The wallpaper only changes every few minutes: capture it now and then, not every frame.
+            live: false
             hideSource: false
             sourceRect: {
                 if (!glass.wallpaper) return Qt.rect(0, 0, 0, 0);
@@ -36,6 +37,8 @@ Item {
                 return Qt.rect(p.x, p.y, glass.width, glass.height);
             }
         }
+        Timer { interval: 30000; running: glass.wallpaper !== null; repeat: true; onTriggered: src.scheduleUpdate() }
+        Connections { target: glass; function onWidthChanged() { src.scheduleUpdate(); } function onHeightChanged() { src.scheduleUpdate(); } function onWallpaperChanged() { src.scheduleUpdate(); } }
         MultiEffect {
             anchors.fill: parent
             source: src

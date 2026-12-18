@@ -3,6 +3,7 @@ import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
 import QtQuick.Layouts
+import QtQuick.Window
 
 // Alan-OS System Display: a live readout of the computer that fills one screen.
 // The style (Glass column, Instrument panel, Floating type) is chosen in Configure.
@@ -24,7 +25,7 @@ PlasmoidItem {
     }
     Timer { interval: 1000; repeat: true; running: root.wallpaper === null; triggeredOnStart: true; onTriggered: root.findWallpaper() }
 
-    Palette {
+    SysPalette {
         id: pal
         light: Kirigami.Theme.backgroundColor.hslLightness > 0.5
     }
@@ -33,17 +34,17 @@ PlasmoidItem {
     fullRepresentation: Item {
         Layout.minimumWidth: Kirigami.Units.gridUnit * 20
         Layout.minimumHeight: Kirigami.Units.gridUnit * 12
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 60
-        Layout.preferredHeight: Kirigami.Units.gridUnit * 34
+        // made for a whole screen: Plasma places a new desktop widget at its preferred size
+        Layout.preferredWidth: Screen.width > 0 ? Screen.width : Kirigami.Units.gridUnit * 60
+        Layout.preferredHeight: Screen.height > 0 ? Screen.height : Kirigami.Units.gridUnit * 34
         Loader {
             id: style
             anchors.fill: parent
-            source: root.styleFile
-            onLoaded: {
-                item.sys = systemData;
-                item.pal = pal;
-                item.wallpaper = Qt.binding(() => root.wallpaper);
-            }
+            // data and colours are set as the style is created, so nothing draws without them
+            function load() { setSource(root.styleFile, { sys: systemData, pal: pal }); }
+            Component.onCompleted: load()
+            Connections { target: root; function onStyleFileChanged() { style.load(); } }
+            onLoaded: item.wallpaper = Qt.binding(() => root.wallpaper)
         }
     }
 }

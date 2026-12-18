@@ -16,7 +16,6 @@ Item {
     implicitWidth: 100; implicitHeight: width
 
     property real shown: isFinite(value) ? Math.max(0, Math.min(100, value)) : 0
-    Behavior on shown { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
 
     readonly property real r: (Math.min(width, height) - thickness) / 2 - thickness * 0.4
 

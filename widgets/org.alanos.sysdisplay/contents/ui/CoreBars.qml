@@ -20,7 +20,6 @@ Row {
             Rectangle {
                 anchors.bottom: parent.bottom; width: parent.width; radius: parent.radius
                 height: Math.max(2, parent.height * parent.v / 100)
-                Behavior on height { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
                 gradient: Gradient {
                     GradientStop { position: 0; color: parent.parent.v > 80 ? bars.warn : bars.color }
                     GradientStop { position: 1; color: Qt.rgba(bars.color.r, bars.color.g, bars.color.b, 0.35) }

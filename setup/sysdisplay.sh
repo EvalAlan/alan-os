@@ -21,8 +21,10 @@ print(n ? "Removed the System Display." : "The System Display was not on any des
 else
   # The checks run inside Plasma so they see the live screen layout.
   JS='var ds = desktops();
-if (ds.length < 2) {
-  print("Only one screen: nothing to do.");
+// Count connected screens, not desktops: a switched-off monitor keeps its desktop, and
+// every screen then reports position 0, so "right-most" would be a guess.
+if (screenCount < 2 || ds.length < 2) {
+  print("Only one screen is connected right now: nothing to do. Turn the others on and run it again.");
 } else if (ds.some(function (d) { return d.widgets("'$ID'").length > 0; })) {
   print("The System Display is already on a desktop. Run setup/sysdisplay.sh undo first to move it.");
 } else {
