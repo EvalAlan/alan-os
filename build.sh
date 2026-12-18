@@ -66,4 +66,5 @@ PY
 }
 variant palette.env       AlanOS      "Alan-OS"       "$DARK_SCHEME"
 variant palette-light.env AlanOSLight "Alan-OS Light" "$LIGHT_SCHEME"
+python3 -I src/sysdisplay.py palette.env palette-light.env build/sysdisplay/Palette.qml
 echo "Built into $(pwd)/build"
