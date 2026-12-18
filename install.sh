@@ -52,6 +52,7 @@ for l in lookandfeel/*/; do rm -rf "$D/plasma/look-and-feel/$(basename "$l")"; c
 for w in widgets/*/; do
   n=$(basename "$w"); rm -rf "$D/plasma/plasmoids/$n"; cp -r "$w" "$D/plasma/plasmoids/$n"
 done
+cp build/sysdisplay/Palette.qml "$D/plasma/plasmoids/org.alanos.sysdisplay/contents/ui/Palette.qml"
 mkdir -p "$D/kwin/effects"
 for e in effects/*/; do rm -rf "$D/kwin/effects/$(basename "$e")"; cp -r "$e" "$D/kwin/effects/"; done
 mkdir -p "$D/kwin/scripts"
