@@ -8,7 +8,7 @@ Item {
     UI.SystemData { id: d }
     Sensors.Sensor { id: bogus; sensorId: "gpu/gpu9/doesNotExist" }
     Timer {
-        interval: 4500; running: true
+        interval: 9000; running: true
         onTriggered: {
             ok("cpu usage known", isFinite(d.cpuUsage), d.cpuUsage);
             ok("thread count is real", d.cpuCount >= 2, d.cpuCount);
@@ -22,7 +22,7 @@ Item {
             ok("cpu temperature (k10temp)", d.cpuTemp > 10 && d.cpuTemp < 110, d.cpuTemp);
             ok("load average", isFinite(d.loadAverage), d.loadAverage);
             ok("disks listed", d.disks.length > 0 && d.disks.every(x => x.total > 0 && x.percent >= 0 && x.percent <= 100), JSON.stringify(d.disks.map(x => x.name)));
-            ok("processes listed", d.processes.length === 5 && d.processes.every(p => p.name.length > 0 && isFinite(p.cpu)), JSON.stringify(d.processes.map(p => p.name)));
+            ok("processes listed", d.processes.length >= 1 && d.processes.length <= 5 && d.processes.every(p => p.name.length > 0 && isFinite(p.cpu)), JSON.stringify(d.processes.map(p => p.name)));
             ok("missing sensor is unknown", isNaN(d.val(bogus)));
             Qt.quit();
         }

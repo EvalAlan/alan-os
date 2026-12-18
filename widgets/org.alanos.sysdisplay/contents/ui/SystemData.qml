@@ -182,15 +182,23 @@ Item {
     }
     Timer {
         interval: 10000; running: true; repeat: true; triggeredOnStart: true
-        onTriggered: { procModel.enabled = true; readProcesses.restart(); }
+        onTriggered: { procModel.enabled = true; readProcesses.tries = 0; readProcesses.restart(); }
     }
     Timer {
         id: readProcesses
-        interval: 3000
+        property int tries: 0
+        interval: tries ? 1000 : 3000
         onTriggered: {
-            const rows = [], n = Math.min(5, procSorted.rowCount());
-            for (let r = 0; r < n; r++) {
+            // CPU use needs two samples; if they aren't in yet, keep watching a little longer
+            if (!isFinite(data.number(procSorted.data(procSorted.index(0, 1), Qt.DisplayRole))) && ++tries < 6) {
+                restart();
+                return;
+            }
+            // the five busiest processes that have a CPU reading (new ones have none yet)
+            const rows = [], n = procSorted.rowCount();
+            for (let r = 0; r < n && rows.length < 5; r++) {
                 const cpu = data.number(procSorted.data(procSorted.index(r, 1), Qt.DisplayRole));
+                if (!isFinite(cpu)) continue;
                 rows.push({
                     name: procSorted.data(procSorted.index(r, 0), Qt.DisplayRole),
                     cpu: data.cpuCount > 0 ? cpu / data.cpuCount : cpu,
