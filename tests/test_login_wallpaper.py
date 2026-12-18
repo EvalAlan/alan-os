@@ -80,6 +80,22 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(stat.S_IMODE(out.stat().st_mode), 0o644)
         self.assertEqual(sorted(x.name for x in self.dest.iterdir()), ["alanos-login.jpg"])
 
+    def test_set_config_points_greeter_at_file(self):
+        conf = self.tmp / "plasmalogin.conf"
+        conf.write_text("[General]\nKeep=1\n")
+        self.mod.set_config(Path("/var/lib/plasmalogin/alanos/alanos-login.jpg"), conf)
+        text = conf.read_text()
+        self.assertIn("Keep=1", text)
+        self.assertRegex(text, r"\[Greeter\]\nWallpaperPluginId=org.kde.image")
+        self.assertIn("[Greeter][Wallpaper][org.kde.image][General]\nImage=file:///var/lib/plasmalogin/alanos/alanos-login.jpg", text)
+
+    def test_reset_config_removes_keys(self):
+        conf = self.tmp / "plasmalogin.conf"
+        self.mod.set_config(Path("/x/alanos-login.png"), conf)
+        self.mod.reset_config(conf)
+        self.assertNotIn("alanos-login", conf.read_text())
+        self.assertNotIn("WallpaperPluginId", conf.read_text())
+
     def test_main_refuses_with_exit_2(self):
         p = self.spans / "middle.png"
         p.write_text("text")

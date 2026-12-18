@@ -47,6 +47,7 @@ if ((UNDO)); then
   ask "Switch back now?" || exit 0
   run sudo systemctl disable "$PLM"
   run sudo systemctl enable "$dm"
+  [[ -x $HELPER ]] && run sudo "$HELPER" --reset
   run sudo rm -f "$HELPER" "$RULE"
   ((DRY)) || rm -f "$STATE"
   exit 0
