@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Id": "alanos_framerate",
+        "Name": "Alan-OS Frame Rate",
+        "Description": "Count the frames a full-screen game draws, for the Alan-OS System Display",
+        "Icon": "speedometer",
+        "License": "GPL-3.0-or-later",
+        "EnabledByDefault": false
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

@@ -53,6 +53,14 @@ for w in widgets/*/; do
   n=$(basename "$w"); rm -rf "$D/plasma/plasmoids/$n"; cp -r "$w" "$D/plasma/plasmoids/$n"
 done
 cp build/sysdisplay/SysPalette.qml "$D/plasma/plasmoids/org.alanos.sysdisplay/contents/ui/SysPalette.qml"
+# the System Display's frame rate: KWin counts a full-screen window's frames and reports them to
+# a small helper that D-Bus starts on the first report
+cp -r scripts/alanos_framerate "$D/kwin/scripts/"
+cfg kwinrc Plugins alanos_framerateEnabled true
+mkdir -p "$D/dbus-1/services"
+printf '[D-BUS Service]\nName=org.alanos.FrameRate\nExec=/usr/bin/python3 -I %s\n' \
+  "$D/plasma/plasmoids/org.alanos.sysdisplay/contents/code/framerate.py" > "$D/dbus-1/services/org.alanos.FrameRate.service"
+busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig >/dev/null 2>&1 || true
 mkdir -p "$D/kwin/effects"
 for e in effects/*/; do rm -rf "$D/kwin/effects/$(basename "$e")"; cp -r "$e" "$D/kwin/effects/"; done
 mkdir -p "$D/kwin/scripts"
@@ -101,7 +109,7 @@ cfg kdeglobals KDE DefaultDarkLookAndFeel org.alanos.desktop
 ./setup/kwin-and-desktop.sh
 ./setup/lockscreen.sh install "$ID"
 if ((LIGHT)); then ./setup/terminal-colors.sh --light; else ./setup/terminal-colors.sh; fi
-./setup/mangohud-log.sh
+./setup/mangohud-log.sh undo   # earlier versions read the frame rate from MangoHud
 
 if ((LAYOUT)); then
   read -r -p "Replace ALL current panels with the Alan-OS layout? [y/N] " ok

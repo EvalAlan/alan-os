@@ -85,7 +85,7 @@ StyleBase {
                     Text { text: s.sys.hostname; color: s.pal.text; font.family: s.uiFont; font.pixelSize: 1 * s.u; font.weight: Font.Medium; font.capitalization: Font.Capitalize }
                     Caption { pal: s.pal; size: 0.6 * s.u; text: [s.sys.osName, s.sys.plasmaVersion ? "Plasma " + s.sys.plasmaVersion : "", s.sys.kernel ? "kernel " + s.sys.kernel : ""].filter(x => x).join(" · ") }
                 }
-                // while a game runs with MangoHud: its frame rate
+                // while a full-screen window (a game) is drawing: its frame rate
                 Rectangle { visible: s.sys.gaming; Layout.preferredWidth: 1; Layout.preferredHeight: 2.4 * s.u; color: s.pal.track }
                 Column {
                     visible: s.sys.gaming

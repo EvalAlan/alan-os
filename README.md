@@ -192,12 +192,9 @@ Right-click it, then **Configure System Display → Style**, to pick one of thre
 as glass tiles, with every temperature sensor along the bottom) or **Floating type** (thin type and glowing graphs straight on the wallpaper).
 It follows light and dark mode and costs well under 1% of a CPU core.
 
-While a game runs with MangoHud (`MANGOHUD=1 %command%` in Steam), every style also shows its
-frame rate. `./install.sh` turns on MangoHud's log for this (in RAM under `/tmp`, never on disk) by adding a
-marked block to `~/.config/MangoHud/MangoHud.conf`; `setup/mangohud-log.sh undo` takes it out.
-MangoHud has one log, so if you already log (GOverlay's benchmark log, say), it leaves yours
-alone; `setup/mangohud-log.sh --take-over` switches yours off instead, and `undo` puts it back.
-MangoHud shows a small dot in its HUD while it logs.
+While a game (any full-screen window) is drawing, every style also shows its frame rate, with
+nothing to set up in the game. KWin counts the frames that reach the screen, so the number tops
+out at the monitor's refresh rate.
 
 | Glass column | Instrument panel | Floating type |
 |---|---|---|
