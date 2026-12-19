@@ -157,8 +157,9 @@ Item {
     readonly property string fastCmd: "sh '" + decodeURIComponent(Qt.resolvedUrl("../code/sensors.sh").toString().replace(/^file:\/\//, "")) + "'"
     // the default route's interface, then every interface's IPv4 address
     readonly property string netCmd: "sh -c 'ip -4 route show default; echo --; ip -4 -br addr'"
-    // MangoHud's log folder (setup/mangohud-log.sh): MangoHud won't make it, and old logs go
-    readonly property string gameLogsCmd: "sh -c 'd=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/mangohud; mkdir -p -m 700 \"$d\" && find \"$d\" -maxdepth 1 -name \"*.csv\" -mmin +60 -delete'"
+    // MangoHud's log folder (setup/mangohud-log.sh): MangoHud won't make it, and old logs go.
+    // It's in /tmp, shared by every user, so only a real folder of our own is used.
+    readonly property string gameLogsCmd: "sh -c 'd=/tmp/alanos-mangohud-$(id -u); mkdir -m 700 \"$d\" 2>/dev/null; [ -d \"$d\" ] && [ ! -L \"$d\" ] && [ -O \"$d\" ] && find \"$d\" -maxdepth 1 -name \"*.csv\" -mmin +60 -delete'"
     // threads, read once; df is separate and time-limited because a stuck network mount can hang it
     readonly property string threadsCmd: "nproc"
     property string diskCmd: "timeout 5 df -B1 --output=size,used,target -x tmpfs -x devtmpfs -x efivarfs -x overlay -x squashfs -x vfat"

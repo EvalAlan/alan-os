@@ -7,7 +7,7 @@ PASS=0; FAIL=0
 check() { if [[ $2 == 0 ]]; then PASS=$((PASS+1)); echo "ok   $1"; else FAIL=$((FAIL+1)); echo "FAIL $1: $3"; fi; }
 setup_env() {
   T=$(mktemp -d)
-  export XDG_CONFIG_HOME=$T/config XDG_STATE_HOME=$T/state XDG_RUNTIME_DIR=$T/run
+  export XDG_CONFIG_HOME=$T/config XDG_STATE_HOME=$T/state
   CONF=$XDG_CONFIG_HOME/MangoHud/MangoHud.conf
   mkdir -p "$(dirname "$CONF")"
   printf 'fps\nposition=top-left\n' > "$CONF"
@@ -20,7 +20,7 @@ test_adds_block() {
   local ok=0 msg=""
   grep -qx 'autostart_log=1' "$CONF" || { ok=1; msg="no autostart_log"; }
   grep -qx 'log_interval=1000' "$CONF" || { ok=1; msg+=" no interval"; }
-  grep -qx "output_folder=$T/run/mangohud" "$CONF" || { ok=1; msg+=" wrong folder"; }
+  grep -qx "output_folder=/tmp/alanos-mangohud-$(id -u)" "$CONF" || { ok=1; msg+=" wrong folder"; }
   head -2 "$CONF" | grep -qx 'position=top-left' || { ok=1; msg+=" own settings moved"; }
   [[ $(stat -c %a "$CONF") == 600 ]] || { ok=1; msg+=" permissions changed"; }
   check test_adds_block $ok "$msg"; rm -rf "$T"

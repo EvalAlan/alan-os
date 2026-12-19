@@ -4,8 +4,9 @@
 #   setup/mangohud-log.sh --take-over   the same, switching off your own log settings (GOverlay's
 #                                       benchmark log, for one) so the System Display's log wins
 #   setup/mangohud-log.sh undo     take them out again, and switch your own back on
-# The log goes to $XDG_RUNTIME_DIR/mangohud, which is in RAM and cleared at logout. The System
-# Display makes that folder and deletes logs not written for an hour. MangoHud shows a small dot
+# The log goes to /tmp/alanos-mangohud-<uid>: /tmp is in RAM, and unlike /run/user it is shared
+# into Steam's runtime container, where Proton games run. The System Display makes that folder
+# and deletes logs not written for an hour. MangoHud shows a small dot
 # in its HUD while it logs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -13,7 +14,7 @@ source setup/lib.sh
 CONF=$ALANOS_CONFIG/MangoHud/MangoHud.conf
 BEGIN="# >>> Alan-OS: frame rate for the System Display (setup/mangohud-log.sh) >>>"
 END="# <<< Alan-OS: frame rate for the System Display <<<"
-LOGS=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/mangohud
+LOGS=/tmp/alanos-mangohud-$(id -u)
 OFF="# off for the System Display (setup/mangohud-log.sh): "
 OWN='^[[:space:]]*(output_folder|autostart_log|log_interval|log_duration)[[:space:]]*='
 # the file without our block
