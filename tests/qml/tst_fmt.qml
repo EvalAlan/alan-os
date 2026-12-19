@@ -8,6 +8,10 @@ QtObject {
         eq("pct NaN is dash", Fmt.pct(NaN), "—");
         eq("pct undefined is dash", Fmt.pct(undefined), "—");
         eq("pct rounds", Fmt.pct(33.6), "34%");
+        eq("fan stopped", Fmt.fan(0, 0), "stopped");
+        eq("fan spinning", Fmt.fan(1491.4, 34.9), "1491 rpm · 35%");
+        eq("fan without duty", Fmt.fan(900), "900 rpm");
+        eq("fan unknown", Fmt.fan(NaN, NaN), "—");
         eq("temp zero is dash", Fmt.temp(0), "—");
         eq("temp", Fmt.temp(52.4), "52°");
         eq("bytes G", Fmt.bytes(9.1 * 1024 * 1024 * 1024), "9.1 G");

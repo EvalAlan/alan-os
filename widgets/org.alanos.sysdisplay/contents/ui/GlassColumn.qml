@@ -74,7 +74,7 @@ StyleBase {
                     Layout.fillWidth: true
                     Value { pal: s.pal; family: s.mono; size: 0.68 * s.u; color: s.pal.subtext; text: "VRAM " + Fmt.bytes(s.sys.vramUsed) + " / " + Fmt.bytes(s.sys.vramTotal) }
                     Item { Layout.fillWidth: true }
-                    Value { pal: s.pal; family: s.mono; size: 0.68 * s.u; color: s.pal.subtext; text: "fan " + Fmt.num(s.sys.gpuFan) }
+                    Value { pal: s.pal; family: s.mono; size: 0.68 * s.u; color: s.pal.subtext; text: "fan " + Fmt.fan(s.sys.gpuFan) }
                     Item { Layout.fillWidth: true }
                     Value { pal: s.pal; family: s.mono; size: 0.68 * s.u; color: Fmt.tempColor(s.sys.gpuJunction, s.pal.subtext, s.pal.warn, s.pal.hot); text: "jct " + Fmt.temp(s.sys.gpuJunction) }
                 }

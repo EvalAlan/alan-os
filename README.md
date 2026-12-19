@@ -191,8 +191,10 @@ Right-click it, then **Configure System Display → Style**, to pick one of thre
 **Glass column** (one frosted column down the right side), **Instrument panel** (the whole screen
 as glass tiles, with every temperature sensor along the bottom) or **Floating type** (thin type and glowing graphs straight on the wallpaper).
 It follows light and dark mode and costs well under 1% of a CPU core.
+NVMe drives report their temperature on their own; for SATA SSDs and hard drives, run
+`setup/drive-temps.sh` once (it loads the kernel's `drivetemp` module, now and at boot).
 
-While a game (any full-screen window) is drawing, every style also shows its frame rate, with
+While a game (a Steam game, windowed or not, or any full-screen window) is drawing, every style also shows its frame rate, with
 nothing to set up in the game. KWin counts the frames that reach the screen, so the number tops
 out at the monitor's refresh rate.
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Keeps the frame rate Alan-OS's KWin script (scripts/alanos_framerate) reports for the focused
-full-screen window, for the System Display to read: one line in $XDG_RUNTIME_DIR/alanos-framerate,
+window, when that window is full screen or a Steam game, for the System Display to read: one line in $XDG_RUNTIME_DIR/alanos-framerate,
 "<unix time> <frames per second> <window title>".
 
 D-Bus starts it on the first report (~/.local/share/dbus-1/services/org.alanos.FrameRate.service,
@@ -14,7 +14,10 @@ NAME = "org.alanos.FrameRate"
 PATH = "/org/alanos/FrameRate"
 IDLE_SECONDS = 60
 XML = f"""<node><interface name="{NAME}">
-  <method name="Report"><arg type="s" name="title" direction="in"/><arg type="s" name="fps" direction="in"/></method>
+  <method name="Report">
+    <arg type="s" name="title" direction="in"/><arg type="s" name="fps" direction="in"/>
+    <arg type="s" name="pid" direction="in"/><arg type="s" name="fullscreen" direction="in"/>
+  </method>
 </interface></node>"""
 
 
@@ -28,6 +31,29 @@ def line(title, fps, now):
         return None
     title = " ".join(str(title).split())[:80]
     return f"{now:.1f} {value:.1f} {title}\n"
+
+
+def steam_game(pid, proc="/proc"):
+    """Whether Steam launched the process: its games (Proton's too) inherit SteamGameId, and the
+    Steam client itself has none."""
+    try:
+        with open(f"{proc}/{int(pid)}/environ", "rb") as f:
+            env = f.read().split(b"\0")
+    except (OSError, ValueError):
+        return False
+    return any(v.split(b"=", 1)[0] in (b"SteamGameId", b"SteamAppId") and v.split(b"=", 1)[1] not in (b"", b"0")
+               for v in env if b"=" in v)
+
+
+def wanted(pid, fullscreen, cache, proc="/proc"):
+    """Whether to show this window's rate; the Steam check is kept per process."""
+    if fullscreen == "1":
+        return True
+    if pid not in cache:
+        if len(cache) > 64:
+            cache.clear()
+        cache[pid] = steam_game(pid, proc)
+    return cache[pid]
 
 
 def write(path, text):
@@ -44,10 +70,11 @@ def main():
     out = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}", "alanos-framerate")
     loop = GLib.MainLoop()
     last = [time.monotonic()]
+    steam = {}
 
     def on_call(conn, sender, path, iface, method, params, invocation):
-        title, fps = params.unpack()
-        text = line(title, fps, time.time())
+        title, fps, pid, fullscreen = params.unpack()
+        text = line(title, fps, time.time()) if wanted(pid, fullscreen, steam) else None
         if text:
             write(out, text)
         last[0] = time.monotonic()

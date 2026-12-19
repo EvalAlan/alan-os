@@ -50,6 +50,7 @@ StyleBase {
         required property var modelData
         spacing: 0.25 * s.u
         Layout.preferredWidth: 6 * s.u
+        Layout.minimumWidth: 4 * s.u     // with many sensors, cells narrow to keep the history in the tile
         Layout.fillWidth: false     // the meter inside would otherwise widen every cell
         Layout.alignment: Qt.AlignTop
         Caption { pal: s.pal; size: 0.55 * s.u; text: modelData.name; elide: Text.ElideRight; Layout.fillWidth: true }
@@ -150,7 +151,7 @@ StyleBase {
                     columns: 2; Layout.fillWidth: true; Layout.topMargin: 0.6 * s.u
                     rowSpacing: 0.4 * s.u
                     Pair { Layout.fillWidth: true; label: "power"; value: Fmt.num(s.sys.gpuPower) + " / " + Fmt.num(s.sys.gpuPowerCap) + " W" }
-                    Pair { Layout.fillWidth: true; label: "fan"; value: Fmt.num(s.sys.gpuFan) + " rpm · " + Fmt.pct(s.sys.gpuFanPercent) }
+                    Pair { Layout.fillWidth: true; label: "fan"; value: Fmt.fan(s.sys.gpuFan, s.sys.gpuFanPercent) }
                     Pair { Layout.fillWidth: true; label: "VRAM"; value: Fmt.bytes(s.sys.vramUsed) + " / " + Fmt.bytes(s.sys.vramTotal) }
                     Pair { Layout.fillWidth: true; label: "mem"; value: Fmt.temp(s.sys.gpuMemTemp) + " · " + Fmt.num(s.sys.gpuMemClockGHz, 2) + " GHz" }
                 }
@@ -287,12 +288,14 @@ StyleBase {
                     // history, 20 °C to 100 °C, last 90 s
                     ColumnLayout {
                         Layout.fillWidth: true; Layout.fillHeight: true
+                        Layout.minimumWidth: 12 * s.u; Layout.preferredWidth: 12 * s.u
                         Layout.leftMargin: 0.8 * s.u
                         spacing: 0.25 * s.u
                         Row {
+                            Layout.fillWidth: true; clip: true
                             spacing: 1 * s.u
                             Repeater {
-                                model: [["CPU", s.pal.accent], ["GPU hotspot", s.pal.gpu], ["SSD", s.pal.ram]]
+                                model: [["CPU", s.pal.accent], ["GPU jct", s.pal.gpu], ["NVMe", s.pal.ram]]
                                 delegate: Caption { required property var modelData; pal: s.pal; size: 0.55 * s.u; text: "● " + modelData[0]; color: modelData[1] }
                             }
                         }

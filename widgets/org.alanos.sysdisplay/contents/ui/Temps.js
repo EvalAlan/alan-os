@@ -3,10 +3,10 @@
 
 // [amber from, red from] in °C, by what the sensor measures
 const LIMITS = {
-    cpu: [75, 90], gpu: [75, 90], ram: [55, 70], ssd: [60, 70],
+    cpu: [75, 90], gpu: [75, 90], ram: [55, 70], ssd: [60, 70], hdd: [45, 55],
     chipset: [70, 85], network: [70, 85], board: [55, 70], other: [70, 85]
 };
-const ORDER = ["cpu", "gpu", "ram", "ssd", "chipset", "network", "other", "board"];
+const ORDER = ["cpu", "gpu", "ram", "ssd", "hdd", "chipset", "network", "other", "board"];
 
 function limits(kind) { return LIMITS[kind] || LIMITS.other; }
 
@@ -21,7 +21,9 @@ function classify(chip, label) {
         const names = { edge: ["GPU", 0], junction: ["GPU hotspot", 1], mem: ["VRAM", 2] };
         return names[label] ? { kind: "gpu", name: names[label][0], rank: names[label][1] } : null;
     }
-    if (chip === "nvme") return { kind: "ssd", name: "SSD", rank: 0 };
+    if (chip === "nvme") return { kind: "ssd", name: "NVMe", rank: 0 };
+    if (chip === "drivetemp")   // SATA drives, labelled ssd or hdd by sensors.sh
+        return label === "hdd" ? { kind: "hdd", name: "HDD", rank: 0 } : { kind: "ssd", name: "SATA SSD", rank: 1 };
     if (chip === "spd5118" || /^jc42/.test(chip)) return { kind: "ram", name: "RAM", rank: 0 };
     if (/^prom\d+/.test(chip)) return { kind: "chipset", name: "Chipset", rank: 0 };   // AMD Promontory
     if (/^(r8169|igc|igb|e1000e|atlantic|tg3|ixgbe|bnxt)/.test(chip)) return { kind: "network", name: "Network", rank: 0 };
@@ -50,7 +52,7 @@ function status(temps) {
 
 // "temp <chip> <label> <millidegrees>" lines from sensors.sh, to
 // [{ key, kind, name, value (°C), warn, hot }] in display order. Several sensors with one name
-// are numbered ("SSD 1", "SSD 2"); motherboard sensors are named by number when unlabelled.
+// are numbered ("NVMe 1", "NVMe 2"); motherboard sensors are named by number when unlabelled.
 function describe(lines) {
     const found = [];
     lines.forEach((line, i) => {
