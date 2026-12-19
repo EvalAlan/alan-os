@@ -110,6 +110,14 @@ StyleBase {
                         font.family: s.mono; font.pixelSize: 0.75 * s.u
                     }
                     Text { text: Fmt.pct(modelData.percent); color: s.inkSoft; font.family: s.mono; font.pixelSize: 0.75 * s.u; horizontalAlignment: Text.AlignRight; Layout.preferredWidth: 2.6 * s.u }
+                    // the drive's temperature; blank for a mount whose drive has none (encrypted, network)
+                    Text {
+                        readonly property var temp: s.sys.diskTemp(parent.modelData.disk)
+                        text: temp ? Fmt.temp(temp.value) : ""
+                        color: temp ? Fmt.tempColor(temp.value, s.inkSoft, s.pal.warn, s.pal.hot, temp.warn, temp.hot) : s.inkSoft
+                        font.family: s.mono; font.pixelSize: 0.75 * s.u
+                        horizontalAlignment: Text.AlignRight; Layout.preferredWidth: 2.4 * s.u
+                    }
                 }
             }
         }
