@@ -1,13 +1,14 @@
 #!/bin/sh
 # Readings ksystemstats doesn't cover, for SystemData.qml, which runs this every 2 s.
 # One reading per line, all numbers raw from the kernel:
-#   temp <chip> <label> <millidegrees C>    every hwmon temperature (spaces in labels become _)
+#   temp <chip> <label> <millidegrees C>    every hwmon temperature (spaces in labels become _;
+#     a SATA drive's label is ssd or hdd)
 #   gpu <fan pwm 0-255> <power cap µW> <memory clock MHz>    first AMD GPU; "-" if unknown
 #   load <1 min> <5 min> <15 min> <threads>
 #   procs <count>
 #   mem <available kB> <cached kB>
 #   framerate <reported at, Unix s> <frames per second> <window title>
-#     the focused full-screen window, while KWin's alanos_framerate script counts its frames
+#     the focused full-screen window or Steam game, while KWin's alanos_framerate script counts its frames
 for h in /sys/class/hwmon/hwmon*; do
   chip=$(cat "$h/name" 2>/dev/null) || continue
   for t in "$h"/temp*_input; do
@@ -16,6 +17,12 @@ for h in /sys/class/hwmon/hwmon*; do
     [ "$chip" = nvme ] && [ "$n" != temp1 ] && continue
     v=$(cat "$t" 2>/dev/null) || continue
     label=$(cat "$h/${n}_label" 2>/dev/null) || label=$n
+    # a SATA drive (setup/drive-temps.sh): say whether it spins
+    if [ "$chip" = drivetemp ]; then
+      for r in "$h"/device/block/*/queue/rotational; do
+        if [ "$(cat "$r" 2>/dev/null)" = 1 ]; then label=hdd; else label=ssd; fi
+      done
+    fi
     echo "temp $chip $(printf %s "$label" | tr ' ' _) $v"
   done
   if [ "$chip" = amdgpu ] && [ -z "$gpu" ]; then
@@ -34,6 +41,6 @@ while read -r k v _; do
   case $k in MemAvailable:) avail=$v ;; Cached:) cached=$v ;; esac
 done < /proc/meminfo
 echo "mem ${avail:--} ${cached:--}"
-# the focused full-screen window's frame rate, counted by KWin (code/framerate.py keeps it)
+# the focused full-screen window's or Steam game's frame rate, counted by KWin (code/framerate.py keeps it)
 fr=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/alanos-framerate
 if [ -r "$fr" ] && read -r line < "$fr"; then echo "framerate $line"; fi

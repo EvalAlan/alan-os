@@ -1,7 +1,7 @@
 // Alan-OS Frame Rate: counts how often the focused window draws a new frame and, once a second,
-// reports the rate to org.alanos.FrameRate (the System Display's code/framerate.py) while that
-// window covers its whole screen. KWin only sees frames that reach the screen, so the rate tops
-// out at the monitor's refresh rate.
+// reports the rate to org.alanos.FrameRate (the System Display's code/framerate.py), which keeps
+// it if the window covers its whole screen or Steam launched it. KWin only sees frames that reach
+// the screen, so the rate tops out at the monitor's refresh rate.
 
 // below this the window is idle (a blinking text cursor), not a game
 const MIN_FPS = 10;
@@ -23,7 +23,6 @@ function watch(window) {
 }
 
 function coversScreen(window) {
-    if (!window || !window.normalWindow) return false;
     if (window.fullScreen) return true;
     const area = workspace.clientArea(KWin.FullScreenArea, window.output, workspace.currentDesktop);
     const g = window.frameGeometry;
@@ -35,9 +34,11 @@ function report() {
     const fps = frames * 1000 / Math.max(1, now - since);
     frames = 0;
     since = now;
-    if (fps < MIN_FPS || !coversScreen(watched)) return;
+    if (fps < MIN_FPS || !watched || !watched.normalWindow) return;
     const title = String(watched.caption || watched.resourceClass || "").replace(/\s+/g, " ").trim();
-    callDBus("org.alanos.FrameRate", "/org/alanos/FrameRate", "org.alanos.FrameRate", "Report", title, fps.toFixed(1));
+    // the helper checks the process for Steam's game id, which a script inside KWin can't read
+    callDBus("org.alanos.FrameRate", "/org/alanos/FrameRate", "org.alanos.FrameRate", "Report",
+             title, fps.toFixed(1), String(watched.pid || 0), coversScreen(watched) ? "1" : "0");
 }
 
 workspace.windowActivated.connect(watch);

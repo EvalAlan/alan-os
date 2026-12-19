@@ -39,5 +39,32 @@ class LineTests(unittest.TestCase):
             self.assertEqual(os.listdir(d), ["alanos-framerate"])
 
 
+class SteamTests(unittest.TestCase):
+    def proc(self, d, pid, env):
+        os.makedirs(f"{d}/{pid}")
+        Path(f"{d}/{pid}/environ").write_bytes(b"\0".join(env) + b"\0")
+
+    def test_steam_game(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.proc(d, 10, [b"HOME=/home/a", b"SteamGameId=2357570"])
+            self.proc(d, 11, [b"SteamAppId=0", b"PATH=/bin"])      # the Steam client
+            self.proc(d, 12, [b"HOME=/home/a"])
+            self.assertTrue(framerate.steam_game("10", d))
+            self.assertFalse(framerate.steam_game("11", d))
+            self.assertFalse(framerate.steam_game("12", d))
+            self.assertFalse(framerate.steam_game("99", d))         # gone
+            self.assertFalse(framerate.steam_game("x", d))
+
+    def test_wanted(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.proc(d, 10, [b"SteamAppId=440"])
+            self.proc(d, 12, [b"HOME=/home/a"])
+            cache = {}
+            self.assertTrue(framerate.wanted("10", "0", cache, d))   # windowed Steam game
+            self.assertFalse(framerate.wanted("12", "0", cache, d))  # windowed anything else
+            self.assertTrue(framerate.wanted("12", "1", cache, d))   # full screen anything
+            self.assertEqual(cache, {"10": True, "12": False})
+
+
 if __name__ == "__main__":
     unittest.main()

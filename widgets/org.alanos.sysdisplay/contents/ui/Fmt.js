@@ -7,6 +7,14 @@ function pct(v) { return known(v) ? Math.round(v) + "%" : "—"; }
 
 function temp(v) { return known(v) && v > 0 ? Math.round(v) + "°" : "—"; }
 
+// A GPU fan: "1240 rpm · 35%", or "stopped" when the card has turned it off because it is cool
+// (most AMD and NVIDIA cards stop their fans below about 50–60 °C).
+function fan(rpm, percent) {
+    if (!known(rpm)) return "—";
+    if (rpm === 0) return "stopped";
+    return Math.round(rpm) + " rpm" + (known(percent) ? " · " + Math.round(percent) + "%" : "");
+}
+
 function num(v, digits) { return known(v) ? v.toFixed(digits === undefined ? 0 : digits) : "—"; }
 
 function bytes(v) {

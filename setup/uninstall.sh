@@ -48,6 +48,7 @@ run setup/terminal-colors.sh undo
 
 echo "- MangoHud: the frame-rate log earlier versions turned on, if it's there"
 run setup/mangohud-log.sh undo
+[[ -e /etc/modules-load.d/alanos-drivetemp.conf ]] && run setup/drive-temps.sh undo
 
 # 2. Panels
 # The System Display sits on a desktop, which a panel restore doesn't touch. Remove it first,

@@ -1,11 +1,11 @@
 .pragma library
-// The focused full-screen window's frame rate, from sensors.sh's "framerate" line:
+// The focused full-screen window's or Steam game's frame rate, from sensors.sh's "framerate" line:
 // "framerate <reported at, Unix s> <frames per second> <window title>".
 
-// KWin reports every second; older than this, the window has closed or left full screen
+// KWin reports every second; older than this, the window has closed or stopped drawing
 const STALE_SECONDS = 4;
 
-// { name, fps, frametime (ms) }, or null when no full-screen window is drawing
+// { name, fps, frametime (ms) }, or null when no game is drawing
 function parse(lines, nowSeconds) {
     const line = lines.find(l => l.startsWith("framerate "));
     if (!line) return null;
