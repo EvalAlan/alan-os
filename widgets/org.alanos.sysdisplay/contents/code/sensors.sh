@@ -34,8 +34,9 @@ while read -r k v _; do
   case $k in MemAvailable:) avail=$v ;; Cached:) cached=$v ;; esac
 done < /proc/meminfo
 echo "mem ${avail:--} ${cached:--}"
-logs=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/mangohud
-if [ -d "$logs" ]; then
+# /tmp is shared by every user: only read a real folder of our own
+logs=/tmp/alanos-mangohud-$(id -u)
+if [ -d "$logs" ] && [ ! -L "$logs" ] && [ -O "$logs" ]; then
   f=
   for c in "$logs"/*.csv; do
     case $c in *_summary.csv) continue ;; esac

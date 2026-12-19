@@ -193,7 +193,7 @@ as glass tiles, with every temperature sensor along the bottom) or **Floating ty
 It follows light and dark mode and costs well under 1% of a CPU core.
 
 While a game runs with MangoHud (`MANGOHUD=1 %command%` in Steam), every style also shows its
-frame rate. `./install.sh` turns on MangoHud's log for this (in RAM, never on disk) by adding a
+frame rate. `./install.sh` turns on MangoHud's log for this (in RAM under `/tmp`, never on disk) by adding a
 marked block to `~/.config/MangoHud/MangoHud.conf`; `setup/mangohud-log.sh undo` takes it out.
 MangoHud has one log, so if you already log (GOverlay's benchmark log, say), it leaves yours
 alone; `setup/mangohud-log.sh --take-over` switches yours off instead, and `undo` puts it back.
