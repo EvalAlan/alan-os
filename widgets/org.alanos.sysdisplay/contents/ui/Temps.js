@@ -51,7 +51,7 @@ function status(temps) {
 }
 
 // "temp <chip> <label> <millidegrees>" lines from sensors.sh, to
-// [{ key, kind, name, value (°C), warn, hot }] in display order. Several sensors with one name
+// [{ key, kind, name, value (°C), warn, hot, disk ("nvme0n1", "sda"; "" if not a drive) }] in display order. Several sensors with one name
 // are numbered ("NVMe 1", "NVMe 2"); motherboard sensors are named by number when unlabelled.
 function describe(lines) {
     const found = [];
@@ -63,7 +63,7 @@ function describe(lines) {
         if (!(value > 0 && value < 125)) return;
         const c = classify(f[1], f[2].replace(/_/g, " "));
         if (!c) return;
-        found.push({ key: f[1] + "/" + f[2], kind: c.kind, name: c.name, rank: c.rank, value: value, seq: i });
+        found.push({ key: f[1] + "/" + f[2], kind: c.kind, name: c.name, rank: c.rank, value: value, seq: i, disk: f[4] || "" });
     });
     found.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.rank - b.rank || a.seq - b.seq);
     const total = {}, seen = {};
@@ -72,6 +72,6 @@ function describe(lines) {
         const id = t.kind + t.name, n = seen[id] = (seen[id] || 0) + 1;
         const name = t.kind === "board" && !t.name ? String(n) : total[id] > 1 ? t.name + " " + n : t.name;
         const lim = limits(t.kind);
-        return { key: t.key, kind: t.kind, name: name, value: t.value, warn: lim[0], hot: lim[1] };
+        return { key: t.key, kind: t.kind, name: name, value: t.value, warn: lim[0], hot: lim[1], disk: t.disk };
     });
 }

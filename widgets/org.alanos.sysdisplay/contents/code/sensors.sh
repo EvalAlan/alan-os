@@ -1,8 +1,8 @@
 #!/bin/sh
 # Readings ksystemstats doesn't cover, for SystemData.qml, which runs this every 2 s.
 # One reading per line, all numbers raw from the kernel:
-#   temp <chip> <label> <millidegrees C>    every hwmon temperature (spaces in labels become _;
-#     a SATA drive's label is ssd or hdd)
+#   temp <chip> <label> <millidegrees C> [<disk>]    every hwmon temperature (spaces in labels
+#     become _); a drive's also names its disk (nvme0n1, sda), and a SATA drive's label is ssd or hdd
 #   gpu <fan pwm 0-255> <power cap µW> <memory clock MHz>    first AMD GPU; "-" if unknown
 #   load <1 min> <5 min> <15 min> <threads>
 #   procs <count>
@@ -17,13 +17,17 @@ for h in /sys/class/hwmon/hwmon*; do
     [ "$chip" = nvme ] && [ "$n" != temp1 ] && continue
     v=$(cat "$t" 2>/dev/null) || continue
     label=$(cat "$h/${n}_label" 2>/dev/null) || label=$n
+    disk=
     # a SATA drive (setup/drive-temps.sh): say whether it spins
     if [ "$chip" = drivetemp ]; then
       for r in "$h"/device/block/*/queue/rotational; do
         if [ "$(cat "$r" 2>/dev/null)" = 1 ]; then label=hdd; else label=ssd; fi
+        disk=${r%/queue/rotational}; disk=" ${disk##*/}"
       done
+    elif [ "$chip" = nvme ]; then
+      for b in "$h"/device/nvme*n*; do [ -e "$b" ] && { disk=" ${b##*/}"; break; }; done
     fi
-    echo "temp $chip $(printf %s "$label" | tr ' ' _) $v"
+    echo "temp $chip $(printf %s "$label" | tr ' ' _) $v$disk"
   done
   if [ "$chip" = amdgpu ] && [ -z "$gpu" ]; then
     gpu=1

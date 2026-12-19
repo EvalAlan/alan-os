@@ -213,8 +213,16 @@ StyleBase {
                         required property var modelData
                         Layout.fillWidth: true
                         spacing: 0.25 * s.u
+                        readonly property var temp: s.sys.diskTemp(modelData.disk)
                         RowLayout {
+                            spacing: 0.8 * s.u
                             Value { pal: s.pal; family: s.mono; size: 0.72 * s.u; text: modelData.name }
+                            Value {
+                                visible: !!parent.parent.temp
+                                pal: s.pal; family: s.mono; size: 0.72 * s.u
+                                text: parent.parent.temp ? Fmt.temp(parent.parent.temp.value) : ""
+                                color: parent.parent.temp ? Fmt.tempColor(parent.parent.temp.value, s.pal.subtext, s.pal.warn, s.pal.hot, parent.parent.temp.warn, parent.parent.temp.hot) : s.pal.subtext
+                            }
                             Item { Layout.fillWidth: true }
                             Value { pal: s.pal; family: s.mono; size: 0.72 * s.u; color: s.pal.subtext; text: Fmt.bytes(modelData.used) + " / " + Fmt.bytes(modelData.total) }
                         }
