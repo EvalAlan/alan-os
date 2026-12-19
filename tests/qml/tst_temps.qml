@@ -38,6 +38,7 @@ QtObject {
         eq("two ssds numbered", Temps.describe(["temp nvme Composite 40000", "temp nvme Composite 50000"]).map(x => x.name), ["NVMe 1", "NVMe 2"]);
         eq("sata drives", Temps.describe(["temp drivetemp hdd 29000", "temp drivetemp ssd 25000", "temp nvme Composite 40000"]).map(x => [x.kind, x.name]),
            [["ssd", "NVMe"], ["ssd", "SATA SSD"], ["hdd", "HDD"]]);
+        eq("drives name their disk", Temps.describe(["temp nvme Composite 40000 nvme0n1", "temp drivetemp hdd 29000 sdb", "temp k10temp Tctl 50000"]).map(x => x.disk), ["", "nvme0n1", "sdb"]);
         eq("hdd limits", (t => [t.warn, t.hot])(Temps.describe(["temp drivetemp hdd 29000"])[0]), [45, 55]);
         eq("status warm hdd", Temps.status(Temps.describe(["temp drivetemp hdd 48000"])).text, "● HDD warm 48°");
         eq("two dies numbered", Temps.describe(["temp k10temp Tccd1 40000", "temp k10temp Tccd2 50000"]).map(x => x.name), ["CPU die 1", "CPU die 2"]);

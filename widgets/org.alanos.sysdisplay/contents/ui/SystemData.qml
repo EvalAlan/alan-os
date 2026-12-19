@@ -112,7 +112,9 @@ Item {
     readonly property real uptime: val(uptimeS)
 
     // ---- disks: mounted filesystems from df, every 30 s ----
-    property var disks: []      // [{ name, used, total, percent }]
+    property var disks: []      // [{ name, used, total, percent, disk ("nvme0n1", "sda"; "" if unknown) }]
+    // a mounted disk's temperature reading from temps, or null
+    function diskTemp(disk) { return disk ? temps.find(t => t.disk === disk) || null : null; }
 
     // ---- history (newest last) ----
     property var cpuHistory: []
@@ -159,7 +161,7 @@ Item {
     readonly property string netCmd: "sh -c 'ip -4 route show default; echo --; ip -4 -br addr'"
     // threads, read once; df is separate and time-limited because a stuck network mount can hang it
     readonly property string threadsCmd: "nproc"
-    property string diskCmd: "timeout 5 df -B1 --output=size,used,target -x tmpfs -x devtmpfs -x efivarfs -x overlay -x squashfs -x vfat"
+    property string diskCmd: "timeout 5 df -B1 --output=source,size,used,target -x tmpfs -x devtmpfs -x efivarfs -x overlay -x squashfs -x vfat"
 
     P5Support.DataSource {
         id: exec
@@ -224,12 +226,14 @@ Item {
         const seen = {}, out = [];
         text.split("\n").slice(1).forEach(line => {
             const f = line.trim().split(/\s+/);
-            if (f.length < 3) return;
-            const total = Number(f[0]), used = Number(f[1]), target = f.slice(2).join(" ");
+            if (f.length < 4) return;
+            const total = Number(f[1]), used = Number(f[2]), target = f.slice(3).join(" ");
+            // the partition's disk: /dev/nvme0n1p2 -> nvme0n1, /dev/sda1 -> sda
+            const dev = /^\/dev\/(nvme\d+n\d+|mmcblk\d+|[shv]d[a-z]+)/.exec(f[0]);
             if (!(total > 1e9) || seen[total + ":" + used]) return;   // skip tiny mounts and bind mounts of the same disk
             seen[total + ":" + used] = true;
             const name = target === "/" ? "root" : target.split("/").pop();
-            out.push({ name: name, used: used, total: total, percent: used / total * 100 });
+            out.push({ name: name, used: used, total: total, percent: used / total * 100, disk: dev ? dev[1] : "" });
         });
         disks = out;
     }

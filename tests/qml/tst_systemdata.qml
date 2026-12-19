@@ -34,8 +34,13 @@ Item {
             ok("default route address first", d.addresses.length > 0 && /^\d+\.\d+\.\d+\.\d+$/.test(d.addresses[0].address), JSON.stringify(d.addresses));
             ok("no game without a fresh MangoHud log", d.gaming === (d.gameName !== "") && (d.gaming || (isNaN(d.gameFps) && d.fpsHistory.length === 0)), d.gameName);
             ok("disks listed", d.disks.length > 0 && d.disks.every(x => x.total > 0 && x.percent >= 0 && x.percent <= 100), JSON.stringify(d.disks.map(x => x.name)));
+            ok("root's disk named", d.disks.length > 0 && d.disks[0].name === "root" && d.disks[0].disk.length > 0, JSON.stringify(d.disks.map(x => x.name + ":" + x.disk)));
+            ok("root's drive temperature", d.diskTemp(d.disks[0].disk) !== null && d.diskTemp(d.disks[0].disk).value > 0, JSON.stringify(d.temps.map(t => t.name + ":" + t.disk)));
+            ok("no temperature for an unknown disk", d.diskTemp("") === null && d.diskTemp("sdz") === null);
             ok("processes listed", d.processes.length >= 1 && d.processes.length <= 5 && d.processes.every(p => p.name.length > 0 && isFinite(p.cpu)), JSON.stringify(d.processes.map(p => p.name)));
             ok("missing sensor is unknown", isNaN(d.val(bogus)));
+            d.parseDisks("Filesystem 1B-blocks Used Mounted on\n/dev/nvme0n1p2 2000000000 1000000000 /\n/dev/sda1 3000000000 1000000000 /mnt/ssd2\n/dev/mapper/luks-1 4000000000 1000000000 /mnt/vault\n/dev/mmcblk0p1 5000000000 1000000000 /mnt/card");
+            ok("df sources to disks", JSON.stringify(d.disks.map(x => x.name + ":" + x.disk)) === '["root:nvme0n1","ssd2:sda","vault:","card:mmcblk0"]', JSON.stringify(d.disks.map(x => x.name + ":" + x.disk)));
             Qt.quit();
         }
     }
