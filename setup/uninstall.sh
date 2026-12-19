@@ -46,7 +46,7 @@ run setup/lockscreen.sh remove
 echo "- terminal colours"
 run setup/terminal-colors.sh undo
 
-echo "- MangoHud: the frame-rate log for the System Display"
+echo "- MangoHud: the frame-rate log earlier versions turned on, if it's there"
 run setup/mangohud-log.sh undo
 
 # 2. Panels
@@ -105,6 +105,8 @@ run rm -rf "$D/plasma/desktoptheme/AlanOS" "$D/plasma/desktoptheme/AlanOSLight" 
   "$D/plasma/look-and-feel/org.alanos.desktop" "$D/plasma/look-and-feel/org.alanos.light.desktop" \
   "$D/aurorae/themes/AlanOS" "$D/aurorae/themes/AlanOSLight" "$D/kwin/effects/alanos_dockzoom" "$D/icons/AlanOS" "$D/icons/AlanOSLight" \
   "$D/kwin/scripts/alanos_workspace" "$D/kwin/scripts/alanos_dockrecovery" "$D/alanos" \
+  "$D/kwin/scripts/alanos_framerate" "$D/dbus-1/services/org.alanos.FrameRate.service" \
+  "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/alanos-framerate" \
   ~/.local/bin/alanos-keys ~/.local/bin/alanos-toggle-bar ~/.local/bin/alanos-toggle-idle \
   "$ALANOS_CONFIG/systemd/user/plasma-krunner.service.d/alanos-size.conf" \
   "$ALANOS_CONFIG/plasma-workspace/env/appmenu-gtk.sh"
@@ -128,6 +130,7 @@ run systemctl --user daemon-reload
 run systemctl --user restart plasma-krunner
 run alanos_qdbus org.kde.KWin /Scripting unloadScript alanos_workspace
 run alanos_qdbus org.kde.KWin /Scripting unloadScript alanos_dockrecovery
+run alanos_qdbus org.kde.KWin /Scripting unloadScript alanos_framerate
 run alanos_qdbus org.kde.KWin /KWin reconfigure
 
 cat <<EOF

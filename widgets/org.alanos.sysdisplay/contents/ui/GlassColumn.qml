@@ -47,7 +47,7 @@ StyleBase {
                 Item { Layout.fillWidth: true }
             }
 
-            // while a game runs with MangoHud: its frame rate
+            // while a full-screen window (a game) is drawing: its frame rate
             Section {
                 visible: s.sys.gaming
                 title: s.sys.gameName; pal: s.pal; u: s.u; mono: s.mono

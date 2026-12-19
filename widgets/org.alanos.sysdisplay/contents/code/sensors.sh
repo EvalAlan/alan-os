@@ -6,8 +6,8 @@
 #   load <1 min> <5 min> <15 min> <threads>
 #   procs <count>
 #   mem <available kB> <cached kB>
-#   game <name> <log modified, Unix s>, then gamehead <csv header> and gamerow <newest csv row>:
-#     the newest MangoHud log, when its logging is on (setup/mangohud-log.sh)
+#   framerate <reported at, Unix s> <frames per second> <window title>
+#     the focused full-screen window, while KWin's alanos_framerate script counts its frames
 for h in /sys/class/hwmon/hwmon*; do
   chip=$(cat "$h/name" 2>/dev/null) || continue
   for t in "$h"/temp*_input; do
@@ -34,18 +34,6 @@ while read -r k v _; do
   case $k in MemAvailable:) avail=$v ;; Cached:) cached=$v ;; esac
 done < /proc/meminfo
 echo "mem ${avail:--} ${cached:--}"
-# /tmp is shared by every user: only read a real folder of our own
-logs=/tmp/alanos-mangohud-$(id -u)
-if [ -d "$logs" ] && [ ! -L "$logs" ] && [ -O "$logs" ]; then
-  f=
-  for c in "$logs"/*.csv; do
-    case $c in *_summary.csv) continue ;; esac
-    [ -f "$c" ] && { [ -z "$f" ] || [ "$c" -nt "$f" ]; } && f=$c
-  done
-  if [ -n "$f" ]; then
-    n=${f##*/}; n=${n%_????-??-??_??-??-??.csv}
-    echo "game $(printf %s "$n" | tr ' ' _) $(stat -c %Y "$f")"
-    echo "gamehead $(grep -m1 '^fps,' "$f")"
-    echo "gamerow $(tail -n1 "$f")"
-  fi
-fi
+# the focused full-screen window's frame rate, counted by KWin (code/framerate.py keeps it)
+fr=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/alanos-framerate
+if [ -r "$fr" ] && read -r line < "$fr"; then echo "framerate $line"; fi

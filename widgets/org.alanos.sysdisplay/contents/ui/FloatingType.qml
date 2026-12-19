@@ -64,7 +64,7 @@ StyleBase {
                 size: 0.6 * s.u; color: s.inkSoft; font.letterSpacing: 0.35 * 0.6 * s.u * 2
                 text: [Qt.formatDate(new Date(), "dddd"), s.sys.hostname, "up " + Fmt.duration(s.sys.uptime)].filter(x => x).join(" · ")
             }
-            // while a game runs with MangoHud: its frame rate
+            // while a full-screen window (a game) is drawing: its frame rate
             Line {
                 visible: s.sys.gaming
                 label: "FPS"; value: Fmt.num(s.sys.gameFps)
