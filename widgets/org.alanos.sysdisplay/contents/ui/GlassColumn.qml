@@ -94,12 +94,21 @@ StyleBase {
                 Repeater {
                     model: s.sys.disks
                     delegate: RowLayout {
+                        id: diskRow
                         required property var modelData
+                        readonly property var temp: s.sys.diskTemp(modelData.disk)
                         Layout.fillWidth: true
                         spacing: 0.6 * s.u
                         Value { pal: s.pal; family: s.mono; size: 0.68 * s.u; text: modelData.name; elide: Text.ElideRight; Layout.preferredWidth: 5 * s.u }
                         Meter { Layout.fillWidth: true; Layout.preferredHeight: 0.35 * s.u; value: modelData.percent; color: Fmt.fillColor(modelData.percent, s.pal.accent, s.pal.warn); track: s.pal.track }
                         Value { pal: s.pal; family: s.mono; size: 0.68 * s.u; color: s.pal.subtext; text: Fmt.bytes(modelData.used); horizontalAlignment: Text.AlignRight; Layout.preferredWidth: 4 * s.u }
+                        // the drive's temperature; blank for a mount whose drive has none (encrypted, network)
+                        Value {
+                            pal: s.pal; family: s.mono; size: 0.68 * s.u
+                            text: diskRow.temp ? Fmt.temp(diskRow.temp.value) : ""
+                            color: diskRow.temp ? Fmt.tempColor(diskRow.temp.value, s.pal.subtext, s.pal.warn, s.pal.hot, diskRow.temp.warn, diskRow.temp.hot) : s.pal.subtext
+                            horizontalAlignment: Text.AlignRight; Layout.preferredWidth: 2.4 * s.u
+                        }
                     }
                 }
             }
