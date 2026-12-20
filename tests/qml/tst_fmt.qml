@@ -32,6 +32,8 @@ QtObject {
         eq("temp status one known", Fmt.tempStatus(NaN, 60).level, "normal");
         eq("temp status warm", Fmt.tempStatus(80, 50).level, "warm");
         eq("temp status hot", Fmt.tempStatus(50, 95).text, "● running hot");
+        eq("peak and average", Fmt.peakAvg([2, 4, NaN, 12]), "peak 12% · avg 6%");
+        eq("peak and average of nothing", Fmt.peakAvg([]), "");
         Qt.quit();
     }
 }

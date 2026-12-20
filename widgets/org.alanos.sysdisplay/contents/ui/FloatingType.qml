@@ -14,8 +14,11 @@ StyleBase {
         id: line
         property string label
         property string value
+        property string unit: ""
         property string sub
         property var history: []
+        property var history2: []           // a second, unfilled line on the same scale (upload)
+        property color color2: s.pal.warn
         property real peak: 100
         property color color: s.pal.accent
         property color valueColor: s.ink
@@ -24,12 +27,29 @@ StyleBase {
         Layout.bottomMargin: 1.6 * s.u
         spacing: 0.5 * s.u
         RowLayout {
-            spacing: 1 * s.u
-            Caption { size: 0.6 * s.u; color: s.inkSoft; text: line.label; Layout.preferredWidth: 4.5 * s.u }
-            Text { text: line.value; color: line.valueColor; font.family: s.uiFont; font.pixelSize: 2.4 * s.u; font.weight: Font.ExtraLight }
-            Text { text: line.sub; color: s.inkSoft; font.family: s.mono; font.pixelSize: 0.75 * s.u; Layout.alignment: Qt.AlignBaseline }
+            Layout.fillWidth: true
+            spacing: 0
+            Caption { size: 0.6 * s.u; color: s.inkSoft; text: line.label; Layout.preferredWidth: 4.5 * s.u; Layout.alignment: Qt.AlignBaseline }
+            Text { id: big; text: line.value; color: line.valueColor; font.family: s.uiFont; font.pixelSize: 2.4 * s.u; font.weight: Font.ExtraLight; Layout.alignment: Qt.AlignBaseline }
+            Text { text: line.unit; color: s.inkSoft; font.family: s.uiFont; font.pixelSize: 1 * s.u; font.weight: Font.Light; leftPadding: 0.25 * s.u; Layout.alignment: Qt.AlignBaseline }
+            Item { Layout.fillWidth: true }
+            Text { text: line.sub; color: s.inkSoft; textFormat: Text.StyledText; font.family: s.mono; font.pixelSize: 0.75 * s.u; Layout.alignment: Qt.AlignBaseline }
         }
-        HistoryGraph { Layout.fillWidth: true; Layout.preferredHeight: 1.7 * s.u; values: line.history; maxValue: line.peak; color: line.color; lineWidth: 1.3; filled: line.filled }
+        Item {
+            Layout.fillWidth: true; Layout.preferredHeight: 1.7 * s.u
+            HistoryGraph { anchors.fill: parent; values: line.history; maxValue: line.peak; color: line.color; lineWidth: 1.3; filled: line.filled }
+            HistoryGraph { anchors.fill: parent; visible: line.history2.length > 0; values: line.history2; maxValue: line.peak; color: line.color2; lineWidth: 1.1; filled: false }
+        }
+    }
+
+    // A soft dark haze behind the readout, fading into the wallpaper at its edges, so the
+    // thin type reads on a bright or busy image without a visible panel.
+    Rectangle {
+        anchors { fill: content; margins: -3.5 * s.u }
+        radius: 4 * s.u
+        color: Qt.rgba(0, 0, 0, 0.42)
+        layer.enabled: true
+        layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: 64; autoPaddingEnabled: true }
     }
 
     Item {
@@ -58,39 +78,49 @@ StyleBase {
                 text: s.time; color: s.ink
                 font.family: s.uiFont; font.pixelSize: 5.5 * s.u; font.weight: Font.Thin
             }
+            Text {
+                Layout.alignment: Qt.AlignRight
+                // read again each time the clock changes, so it turns over at midnight
+                text: s.time ? Qt.formatDate(new Date(), "dddd, MMMM d") : ""
+                color: s.ink; font.family: s.uiFont; font.pixelSize: 1.05 * s.u; font.weight: Font.Light
+                font.letterSpacing: 0.05 * s.u
+            }
             Caption {
                 Layout.alignment: Qt.AlignRight
+                Layout.topMargin: 0.4 * s.u
                 Layout.bottomMargin: 2.2 * s.u
-                size: 0.6 * s.u; color: s.inkSoft; font.letterSpacing: 0.35 * 0.6 * s.u * 2
-                text: [Qt.formatDate(new Date(), "dddd"), s.sys.hostname, "up " + Fmt.duration(s.sys.uptime)].filter(x => x).join(" · ")
+                size: 0.55 * s.u; color: s.inkSoft; font.letterSpacing: 0.25 * s.u
+                text: [s.sys.hostname, s.sys.osName, "up " + Fmt.duration(s.sys.uptime)].filter(x => x).join(" · ")
             }
             // while a full-screen window (a game) is drawing: its frame rate
             Line {
                 visible: s.sys.gaming
-                label: "FPS"; value: Fmt.num(s.sys.gameFps)
+                label: "FPS"; value: Fmt.num(s.sys.gameFps); unit: "fps"
                 sub: s.sys.gameName + " · " + Fmt.num(s.sys.gameFrametime, 1) + " ms"
                 history: s.sys.fpsHistory; peak: 0; filled: false; color: s.pal.accent
             }
             Line {
-                label: "CPU"; value: Fmt.pct(s.sys.cpuUsage)
+                label: "CPU"; value: Fmt.num(s.sys.cpuUsage); unit: "%"
                 sub: Fmt.num(s.sys.cpuFreqGHz, 1) + " GHz · " + Fmt.temp(s.sys.cpuTemp)
                 history: s.sys.cpuHistory; color: s.pal.accent
             }
             Line {
-                label: "GPU"; value: Fmt.pct(s.sys.gpuUsage)
+                label: "GPU"; value: Fmt.num(s.sys.gpuUsage); unit: "%"
                 sub: Fmt.num(s.sys.gpuPower) + " W · " + Fmt.temp(s.sys.gpuTemp) + " · " + Fmt.bytes(s.sys.vramUsed)
                 history: s.sys.gpuHistory; color: s.pal.gpu
             }
             Line {
-                label: "RAM"; value: Fmt.bytes(s.sys.memUsed)
+                label: "RAM"; value: Fmt.bytes(s.sys.memUsed).split(" ")[0]; unit: Fmt.bytes(s.sys.memUsed).split(" ")[1] || ""
                 sub: "of " + Fmt.bytes(s.sys.memTotal) + " · swap " + Fmt.bytes(s.sys.swapUsed)
                 history: s.sys.memHistory; color: s.pal.ram
             }
             Line {
                 id: net
-                label: "NET"; value: Fmt.rateParts(s.sys.netDown).value
-                sub: (Fmt.rateParts(s.sys.netDown).unit + " ↓ · ").replace(/^\s+/, "") + Fmt.rate(s.sys.netUp) + " ↑"
-                history: s.sys.downHistory; peak: Math.max(1, Math.max.apply(null, s.sys.downHistory) * 1.15); color: s.pal.accent
+                label: "NET"; value: Fmt.rateParts(s.sys.netDown).value; unit: Fmt.rateParts(s.sys.netDown).unit
+                // the arrows are the legend for the two lines below
+                sub: "<font color='" + s.pal.accent + "'>↓</font> down · <font color='" + s.pal.warn + "'>↑</font> " + Fmt.rate(s.sys.netUp)
+                history: s.sys.downHistory; history2: s.sys.upHistory; color: s.pal.accent
+                peak: Math.max(1, Math.max.apply(null, s.sys.downHistory.concat(s.sys.upHistory)) * 1.15)
             }
             Repeater {
                 model: s.sys.disks
@@ -98,16 +128,13 @@ StyleBase {
                     required property var modelData
                     Layout.fillWidth: true
                     Layout.bottomMargin: 0.4 * s.u
-                    Text { text: modelData.name; color: s.inkSoft; font.family: s.mono; font.pixelSize: 0.75 * s.u }
-                    Item { Layout.fillWidth: true }
-                    // a thin line of dashes: filled part bright, the rest faint
-                    Text {
-                        readonly property int cells: 14
-                        readonly property int on: Math.round(cells * Math.max(0, Math.min(100, modelData.percent)) / 100)
-                        textFormat: Text.StyledText
-                        text: "━".repeat(on) + "<font color='#55e2e8f0'>" + "━".repeat(cells - on) + "</font>"
+                    spacing: 0
+                    Caption { text: modelData.name; color: s.inkSoft; size: 0.6 * s.u; Layout.preferredWidth: 4.5 * s.u }
+                    Meter {
+                        Layout.fillWidth: true; Layout.preferredHeight: Math.max(2, 0.16 * s.u)
+                        value: modelData.percent
                         color: Fmt.fillColor(modelData.percent, s.inkSoft, s.pal.warn)
-                        font.family: s.mono; font.pixelSize: 0.75 * s.u
+                        track: "#33e2e8f0"
                     }
                     Text { text: Fmt.pct(modelData.percent); color: s.inkSoft; font.family: s.mono; font.pixelSize: 0.75 * s.u; horizontalAlignment: Text.AlignRight; Layout.preferredWidth: 2.6 * s.u }
                     // the drive's temperature; blank for a mount whose drive has none (encrypted, network)

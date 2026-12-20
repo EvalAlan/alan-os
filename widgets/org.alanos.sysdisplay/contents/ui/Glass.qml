@@ -50,6 +50,10 @@ Item {
             blur: 1.0
             blurMax: 64
             saturation: 0.15
+            // squeeze the wallpaper's range toward the middle, so cards over a bright part
+            // (a planet, a nebula) look like the same glass as cards over dark sky
+            contrast: -0.35
+            brightness: -0.08
         }
     }
     Item {

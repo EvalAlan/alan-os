@@ -18,7 +18,7 @@ StyleBase {
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: 1.6 * s.u
-            spacing: 0.85 * s.u
+            spacing: 0.7 * s.u      // tight enough for all five top processes
 
             // clock and system
             RowLayout {
@@ -38,7 +38,7 @@ StyleBase {
             // three rings
             RowLayout {
                 Layout.fillWidth: true
-                Layout.topMargin: 0.3 * s.u
+                Layout.topMargin: 0.1 * s.u
                 spacing: 1 * s.u
                 Item { Layout.fillWidth: true }
                 Ring { Layout.preferredWidth: 4.6 * s.u; Layout.preferredHeight: 4.6 * s.u; Layout.alignment: Qt.AlignHCenter; value: s.sys.cpuUsage; color: s.pal.accent; track: s.pal.track; big: Fmt.pct(s.sys.cpuUsage); small: "CPU"; textColor: s.pal.text; subColor: s.pal.subtext; fontFamily: s.uiFont }
@@ -52,7 +52,7 @@ StyleBase {
                 visible: s.sys.gaming
                 title: s.sys.gameName; pal: s.pal; u: s.u; mono: s.mono
                 detail: Fmt.num(s.sys.gameFps) + " fps · " + Fmt.num(s.sys.gameFrametime, 1) + " ms"
-                HistoryGraph { Layout.fillWidth: true; Layout.preferredHeight: 1.8 * s.u; values: s.sys.fpsHistory; maxValue: 0; filled: false; color: s.pal.accent }
+                HistoryGraph { Layout.fillWidth: true; Layout.preferredHeight: 1.8 * s.u; gridLines: 1; gridColor: s.pal.track; values: s.sys.fpsHistory; maxValue: 0; filled: false; color: s.pal.accent }
             }
 
             // CPU
@@ -61,7 +61,7 @@ StyleBase {
                 detail: Fmt.num(s.sys.cpuFreqGHz, 1) + " GHz · "
                 rightTemp: s.sys.cpuTemp
                 CoreBars { Layout.fillWidth: true; Layout.preferredHeight: 2.3 * s.u; values: s.sys.cores; color: s.pal.accent; warn: s.pal.warn; track: s.pal.track }
-                HistoryGraph { Layout.fillWidth: true; Layout.preferredHeight: 1.8 * s.u; values: s.sys.cpuHistory; color: s.pal.accent }
+                HistoryGraph { Layout.fillWidth: true; Layout.preferredHeight: 1.8 * s.u; gridLines: 1; gridColor: s.pal.track; values: s.sys.cpuHistory; color: s.pal.accent }
             }
 
             // GPU
@@ -69,7 +69,7 @@ StyleBase {
                 title: "GPU"; pal: s.pal; u: s.u; mono: s.mono
                 detail: Fmt.num(s.sys.gpuPower, 0) + " W · "
                 rightTemp: s.sys.gpuTemp
-                HistoryGraph { Layout.fillWidth: true; Layout.preferredHeight: 1.8 * s.u; values: s.sys.gpuHistory; color: s.pal.gpu }
+                HistoryGraph { Layout.fillWidth: true; Layout.preferredHeight: 1.8 * s.u; gridLines: 1; gridColor: s.pal.track; values: s.sys.gpuHistory; color: s.pal.gpu }
                 RowLayout {
                     Layout.fillWidth: true
                     Value { pal: s.pal; family: s.mono; size: 0.68 * s.u; color: s.pal.subtext; text: "VRAM " + Fmt.bytes(s.sys.vramUsed) + " / " + Fmt.bytes(s.sys.vramTotal) }
@@ -116,11 +116,12 @@ StyleBase {
             // network
             Section {
                 title: "Network"; pal: s.pal; u: s.u; mono: s.mono
-                detail: "↓ " + Fmt.rate(s.sys.netDown) + " · ↑ " + Fmt.rate(s.sys.netUp)
+                // arrows in the colours of the two lines below: they are the legend
+                detail: "<font color='" + s.pal.accent + "'>↓</font> " + Fmt.rate(s.sys.netDown) + " · <font color='" + s.pal.warn + "'>↑</font> " + Fmt.rate(s.sys.netUp)
                 Item {
                     Layout.fillWidth: true; Layout.preferredHeight: 1.8 * s.u
                     readonly property real peak: Math.max(1, Math.max.apply(null, s.sys.downHistory.concat(s.sys.upHistory)) * 1.15)
-                    HistoryGraph { anchors.fill: parent; values: s.sys.downHistory; maxValue: parent.peak; color: s.pal.accent }
+                    HistoryGraph { anchors.fill: parent; values: s.sys.downHistory; maxValue: parent.peak; color: s.pal.accent; gridLines: 1; gridColor: s.pal.track }
                     HistoryGraph { anchors.fill: parent; values: s.sys.upHistory; maxValue: parent.peak; color: s.pal.warn; filled: false }
                 }
             }
