@@ -5,6 +5,7 @@ import org.kde.kitemmodels as KItemModels
 import org.kde.plasma.plasma5support as P5Support
 import "Temps.js" as Temps
 import "Game.js" as Game
+import "Weather.js" as Weather
 
 // Every number the system display shows, shared by all three styles so switching style keeps
 // the history. Unknown values are NaN (shown as "—").
@@ -166,6 +167,8 @@ Item {
     readonly property string netCmd: "sh -c 'ip -4 route show default; echo --; ip -4 -br addr'"
     // threads, read once; df is separate and time-limited because a stuck network mount can hang it
     readonly property string threadsCmd: "nproc"
+    // the tray weather widget's station (re-read now and then, in case it changes there)
+    readonly property string stationCmd: "sh -c 'cat \"${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc\"'"
     property string diskCmd: "timeout 5 df -B1 --output=source,size,used,target -x tmpfs -x devtmpfs -x efivarfs -x overlay -x squashfs -x vfat"
 
     P5Support.DataSource {
@@ -178,6 +181,7 @@ Item {
             else if (source === data.diskCmd) data.parseDisks(text);
             else if (source === data.netCmd) data.parseAddresses(text);
             else if (source === data.threadsCmd) { const t = parseInt(text); if (t > 0) data.cpuCount = t; }
+            else if (source === data.stationCmd) data.weatherSource = Weather.sourceFrom(text);
         }
     }
     Timer { interval: 2000; running: true; repeat: true; triggeredOnStart: true; onTriggered: exec.connectSource(data.fastCmd) }
@@ -186,6 +190,18 @@ Item {
         onTriggered: { exec.connectSource(data.diskCmd); exec.connectSource(data.netCmd) }
     }
     Component.onCompleted: exec.connectSource(threadsCmd)
+
+    // ---- weather, from the same station as the tray weather widget ----
+    property string weatherSource: ""   // "provider|weather|place"; "" without a tray weather station
+    property var weather: null          // Weather.parse result: °F, mph; null until known
+    Timer { interval: 1800000; running: true; repeat: true; triggeredOnStart: true; onTriggered: exec.connectSource(data.stationCmd) }
+    onWeatherSourceChanged: if (!weatherSource) weather = null
+    P5Support.DataSource {
+        engine: "weather"
+        interval: 1800000
+        connectedSources: data.weatherSource ? [data.weatherSource] : []
+        onNewData: (source, d) => { const w = Weather.parse(d); if (w) data.weather = w; }
+    }
 
     // sensors.sh output (its header lists the lines)
     function parseFast(text) {

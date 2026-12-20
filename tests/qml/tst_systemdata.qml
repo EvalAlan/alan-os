@@ -42,6 +42,8 @@ Item {
             d.parseDisks("Filesystem 1B-blocks Used Mounted on\n/dev/nvme0n1p2 2000000000 1000000000 /\n/dev/sda1 3000000000 1000000000 /mnt/ssd2\n/dev/mapper/luks-1 4000000000 1000000000 /mnt/vault\n/dev/mmcblk0p1 5000000000 1000000000 /mnt/card");
             ok("df sources to disks", JSON.stringify(d.disks.map(x => x.name + ":" + x.disk)) === '["root:nvme0n1","ssd2:sda","vault:","card:mmcblk0"]', JSON.stringify(d.disks.map(x => x.name + ":" + x.disk)));
             ok("frame rate history skips unknown readings", JSON.stringify(d.pushReading([118], NaN)) === "[118]" && JSON.stringify(d.pushReading([118], 120)) === "[118,120]", JSON.stringify(d.pushReading([118], NaN)));
+            ok("weather station from the tray widget", d.weatherSource.indexOf("|weather|") > 0, d.weatherSource);
+            ok("weather known or still loading", d.weather === null || isFinite(d.weather.temp), JSON.stringify(d.weather));
             Qt.quit();
         }
     }

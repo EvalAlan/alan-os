@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "Fmt.js" as Fmt
+import org.kde.kirigami as Kirigami
 import "Temps.js" as Temps
 
 // Style 2: the whole screen becomes a dashboard of glass tiles, with the most detail:
@@ -109,11 +110,36 @@ StyleBase {
                     Text { text: s.sys.hostname; color: s.pal.text; font.family: s.uiFont; font.pixelSize: 1 * s.u; font.weight: Font.Medium; font.capitalization: Font.Capitalize }
                     Caption { pal: s.pal; size: 0.6 * s.u; text: [s.sys.osName, s.sys.plasmaVersion ? "Plasma " + s.sys.plasmaVersion : "", s.sys.kernel ? "kernel " + s.sys.kernel : ""].filter(x => x).join(" · ") }
                 }
+                // the weather, from the tray weather widget's station: now, then the next three days
+                Rectangle { visible: s.hasWeather; Layout.preferredWidth: 1; Layout.preferredHeight: 2.4 * s.u; color: s.pal.track }
+                RowLayout {
+                    visible: s.hasWeather
+                    spacing: 0.8 * s.u
+                    Kirigami.Icon { source: s.wx.icon; Layout.preferredWidth: 2.4 * s.u; Layout.preferredHeight: 2.4 * s.u }
+                    Row {
+                        Text { id: wxTemp; text: Fmt.num(s.wx.temp); color: s.pal.text; font.family: s.uiFont; font.pixelSize: 2.4 * s.u; font.weight: Font.ExtraLight }
+                        Text { text: "°F"; color: s.pal.subtext; font.family: s.uiFont; font.pixelSize: 0.9 * s.u; anchors.baseline: wxTemp.baseline }
+                    }
+                    Column {
+                        Text { text: s.wx.condition; color: s.pal.text; font.family: s.uiFont; font.pixelSize: 1 * s.u; font.weight: Font.Medium; font.capitalization: Font.Capitalize }
+                        Caption { pal: s.pal; size: 0.6 * s.u; text: ["H " + Fmt.num(s.wx.high) + "°", "L " + Fmt.num(s.wx.low) + "°", s.wx.wind].filter(x => x).join(" · ") }
+                    }
+                    Repeater {
+                        model: s.wx.days
+                        delegate: Column {
+                            required property var modelData
+                            Layout.leftMargin: 0.6 * s.u
+                            spacing: 0.1 * s.u
+                            Caption { anchors.horizontalCenter: parent.horizontalCenter; pal: s.pal; size: 0.55 * s.u; text: modelData.day }
+                            Kirigami.Icon { anchors.horizontalCenter: parent.horizontalCenter; source: modelData.icon; width: 1.3 * s.u; height: width }
+                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: Fmt.num(modelData.high) + "°"; color: s.pal.subtext; font.family: s.mono; font.pixelSize: 0.62 * s.u }
+                        }
+                    }
+                }
                 Item { Layout.fillWidth: true }
                 Pair { label: "up"; value: Fmt.duration(s.sys.uptime) }
                 Pair { label: "load"; value: [s.sys.loadAverage, s.sys.loadAverage5, s.sys.loadAverage15].map(v => Fmt.num(v, 2)).join(" ") }
-                Pair { label: "procs"; value: Fmt.num(s.sys.processCount) }
-                Pair { label: "threads"; value: Fmt.num(s.sys.threadTotal) }
+                // procs and threads made room for the weather
                 Text {
                     readonly property var status: Temps.status(s.sys.temps)
                     text: status.text

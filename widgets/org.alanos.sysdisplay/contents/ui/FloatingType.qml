@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 import "Fmt.js" as Fmt
+import org.kde.kirigami as Kirigami
 
 // Style 3: no panels. Thin type and glowing graphs straight on the wallpaper, with a soft
 // shadow so it reads on any image. Text stays light in both light and dark mode.
@@ -85,6 +86,16 @@ StyleBase {
                 text: s.time ? Qt.formatDate(new Date(), "dddd, MMMM d") : ""
                 color: s.ink; font.family: s.uiFont; font.pixelSize: 1.05 * s.u; font.weight: Font.Light
                 font.letterSpacing: 0.05 * s.u
+            }
+            // the weather (from the tray weather widget's station), in the date's thin type
+            RowLayout {
+                visible: s.hasWeather
+                Layout.alignment: Qt.AlignRight
+                Layout.topMargin: 0.3 * s.u
+                spacing: 0.5 * s.u
+                Kirigami.Icon { source: s.wx.icon; Layout.preferredWidth: 1.4 * s.u; Layout.preferredHeight: 1.4 * s.u }
+                Text { text: Fmt.num(s.wx.temp) + "°F"; color: s.ink; font.family: s.uiFont; font.pixelSize: 1.05 * s.u; font.weight: Font.Light }
+                Text { text: [s.wx.condition, "H " + Fmt.num(s.wx.high) + "° L " + Fmt.num(s.wx.low) + "°"].filter(x => x).join(" · "); color: s.inkSoft; font.family: s.uiFont; font.pixelSize: 0.8 * s.u; font.weight: Font.Light }
             }
             Caption {
                 Layout.alignment: Qt.AlignRight

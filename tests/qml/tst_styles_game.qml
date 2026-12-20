@@ -54,6 +54,18 @@ Item {
         data.gaming = false;
         all = texts(s).join(" ");
         ok(label + " no fps without a game", !/fps/i.test(all));
+        // weather, from the tray widget's station; hidden when there is none
+        const wx = data.weather;
+        ok(label + " shows the weather in °F", /32\s*°F/.test(all), all.slice(0, 200));
+        if (file === "InstrumentPanel.qml") {
+            const head = texts(firstGlass(s)).join(" ");
+            ok("panel header has the forecast days", /Sun.*Mon.*Tue/.test(head), head);
+            ok("panel header makes room: no procs", !/procs/.test(head), head);
+        }
+        data.weather = null;
+        all = texts(s).join(" ");
+        ok(label + " no weather without a station", !/°F/.test(all) && !/undefined|NaN/.test(all), all.slice(0, 200));
+        data.weather = wx;
         s.destroy();
     }
     Component.onCompleted: {

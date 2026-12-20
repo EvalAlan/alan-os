@@ -82,4 +82,6 @@ QtObject {
     property var processes: busy
         ? [{ name: "game.exe", cpu: 38.2, memory: 9.1e9 }, { name: "kwin_wayland", cpu: 2.1, memory: 540e6 }, { name: "brave", cpu: 1.4, memory: 690e6 }, { name: "steamwebhelper", cpu: 0.6, memory: 480e6 }, { name: "plasmashell", cpu: 0.4, memory: 410e6 }]
         : [{ name: "brave", cpu: 0.4, memory: 695e6 }, { name: "kwin_wayland", cpu: 0.3, memory: 540e6 }, { name: "brave", cpu: 0.1, memory: 425e6 }, { name: "herdr-app", cpu: 0.1, memory: 181e6 }, { name: "steamwebhelper", cpu: 0.1, memory: 491e6 }]
+    property var weather: ({ temp: 32, condition: "thick cloud", icon: "weather-overcast", high: 43, low: 36, wind: "8 mph SSW",
+        days: [{ day: "Sun", icon: "weather-showers-scattered", high: 43, low: 36 }, { day: "Mon", icon: "weather-clouds", high: 39, low: 32 }, { day: "Tue", icon: "weather-clear", high: 46, low: 45 }] })
 }
