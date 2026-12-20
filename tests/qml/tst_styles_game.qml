@@ -1,0 +1,54 @@
+import QtQuick
+import "../../widgets/org.alanos.sysdisplay/contents/ui" as UI
+
+// While a game runs, every style shows its frame rate in the GPU block (the Instrument panel's
+// header no longer carries it); with no game, no style mentions fps. Run via tests/test_sysdisplay_qml.sh
+Item {
+    id: root
+    width: 1920; height: 1050
+    function ok(name, cond, detail) { console.warn((cond ? "PASS " : "FAIL ") + name + (detail === undefined ? "" : ": " + detail)); }
+    UI.SysPalette { id: pal }
+    MockData { id: data; busy: true }
+
+    // visible text under an item, in order, joined so "118" and "fps" in neighbouring labels read as one
+    function texts(it) {
+        let out = [];
+        if (!it || !it.visible) return out;
+        if (it.text !== undefined && typeof it.text === "string" && it.text !== "") out.push(it.text.replace(/<[^>]*>/g, ""));
+        for (const c of it.children) out = out.concat(texts(c));
+        return out;
+    }
+    function firstGlass(it) {
+        if (it.captureRect !== undefined) return it;
+        for (const c of it.children) { const g = firstGlass(c); if (g) return g; }
+        return null;
+    }
+    function check(file, label) {
+        const comp = Qt.createComponent("../../widgets/org.alanos.sysdisplay/contents/ui/" + file);
+        if (comp.status !== Component.Ready) { ok(label + " loads", false, comp.errorString()); return; }
+        const s = comp.createObject(root, { sys: data, pal: pal, width: root.width, height: root.height });
+
+        data.gaming = true; data.gameFps = 118;
+        s.forceLayout && s.forceLayout();
+        let all = texts(s).join(" ");
+        ok(label + " shows fps while gaming", /118\s*fps/.test(all), all.slice(0, 160));
+        if (file === "InstrumentPanel.qml") {
+            const head = texts(firstGlass(s)).join(" ");
+            ok("panel header has no fps", !/fps/i.test(head), head);
+        }
+        data.gameFps = NaN;
+        all = texts(s).join(" ");
+        ok(label + " unknown fps shows a dash", /—\s*fps/.test(all) && !/NaN/.test(all), all.slice(0, 160));
+
+        data.gaming = false;
+        all = texts(s).join(" ");
+        ok(label + " no fps without a game", !/fps/i.test(all));
+        s.destroy();
+    }
+    Component.onCompleted: {
+        check("InstrumentPanel.qml", "panel");
+        check("GlassColumn.qml", "column");
+        check("FloatingType.qml", "floating");
+        Qt.quit();
+    }
+}
