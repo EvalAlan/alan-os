@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "Fmt.js" as Fmt
+import org.kde.kirigami as Kirigami
 
 // Style 1: one frosted glass column down the right side; the wallpaper stays the star.
 StyleBase {
@@ -32,7 +33,27 @@ StyleBase {
                     Caption { pal: s.pal; size: 0.6 * s.u; text: [s.sys.hostname, s.sys.osName, "up " + Fmt.duration(s.sys.uptime)].filter(x => x).join(" · ") }
                 }
                 Item { Layout.fillWidth: true }
-                Caption { pal: s.pal; size: 0.6 * s.u; color: s.pal.accent; text: "● live"; Layout.alignment: Qt.AlignBottom }
+                // the weather beside the clock (from the tray weather widget's station): it uses the
+                // row's empty right side, so the column keeps room for all five top processes
+                ColumnLayout {
+                    visible: s.hasWeather
+                    Layout.alignment: Qt.AlignTop
+                    spacing: 0.2 * s.u
+                    RowLayout {
+                        Layout.alignment: Qt.AlignRight
+                        spacing: 0.4 * s.u
+                        Kirigami.Icon { source: s.wx.icon; Layout.preferredWidth: 1.6 * s.u; Layout.preferredHeight: 1.6 * s.u }
+                        Text { text: Fmt.num(s.wx.temp) + "°F"; color: s.pal.text; font.family: s.uiFont; font.pixelSize: 1.5 * s.u; font.weight: Font.ExtraLight }
+                    }
+                    Caption { visible: s.wx.wind !== ""; Layout.alignment: Qt.AlignRight; pal: s.pal; size: 0.55 * s.u; text: s.wx.wind }
+                    // the town, on its own line so a long name can't push the card wider
+                    Caption {
+                        visible: s.wx.place !== ""
+                        Layout.alignment: Qt.AlignRight; Layout.maximumWidth: 8 * s.u
+                        pal: s.pal; size: 0.5 * s.u; elide: Text.ElideRight; text: s.wx.place
+                    }
+                }
+                Caption { visible: !s.hasWeather; pal: s.pal; size: 0.6 * s.u; color: s.pal.accent; text: "● live"; Layout.alignment: Qt.AlignBottom }
             }
 
             // three rings

@@ -42,6 +42,13 @@ Item {
             d.parseDisks("Filesystem 1B-blocks Used Mounted on\n/dev/nvme0n1p2 2000000000 1000000000 /\n/dev/sda1 3000000000 1000000000 /mnt/ssd2\n/dev/mapper/luks-1 4000000000 1000000000 /mnt/vault\n/dev/mmcblk0p1 5000000000 1000000000 /mnt/card");
             ok("df sources to disks", JSON.stringify(d.disks.map(x => x.name + ":" + x.disk)) === '["root:nvme0n1","ssd2:sda","vault:","card:mmcblk0"]', JSON.stringify(d.disks.map(x => x.name + ":" + x.disk)));
             ok("frame rate history skips unknown readings", JSON.stringify(d.pushReading([118], NaN)) === "[118]" && JSON.stringify(d.pushReading([118], 120)) === "[118,120]", JSON.stringify(d.pushReading([118], NaN)));
+            // a machine without a tray weather widget has no station: that's allowed
+            ok("weather station from the tray widget, if any", d.weatherSource === "" || d.weatherSource.indexOf("|weather|") > 0, d.weatherSource);
+            // a late answer for a station that is no longer the tray's is ignored
+            const before = d.weather;
+            d.acceptWeather("other|weather|Elsewhere|1", { "Place": "Elsewhere", "Temperature": 30, "Temperature Unit": 6001 });
+            ok("stale station's weather ignored", d.weather === before, JSON.stringify(d.weather));
+            ok("weather known or still loading", d.weather === null || isFinite(d.weather.temp), JSON.stringify(d.weather));
             Qt.quit();
         }
     }

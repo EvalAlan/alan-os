@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "Fmt.js" as Fmt
+import org.kde.kirigami as Kirigami
 import "Temps.js" as Temps
 
 // Style 2: the whole screen becomes a dashboard of glass tiles, with the most detail:
@@ -105,18 +106,53 @@ StyleBase {
                 anchors { fill: parent; leftMargin: 1.4 * s.u; rightMargin: 1.4 * s.u }
                 spacing: 2 * s.u
                 Text { text: s.time; color: s.pal.text; font.family: s.uiFont; font.pixelSize: 2.4 * s.u; font.weight: Font.ExtraLight }
-                Column {
+                // host, OS and kernel: the one part of the strip that gives way when it's short of room
+                // (wide monospace fonts, long uptimes), trailing off instead of pushing the status out
+                ColumnLayout {
+                    spacing: 0
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 6 * s.u
+                    Layout.maximumWidth: implicitWidth
                     Text { text: s.sys.hostname; color: s.pal.text; font.family: s.uiFont; font.pixelSize: 1 * s.u; font.weight: Font.Medium; font.capitalization: Font.Capitalize }
-                    Caption { pal: s.pal; size: 0.6 * s.u; text: [s.sys.osName, s.sys.plasmaVersion ? "Plasma " + s.sys.plasmaVersion : "", s.sys.kernel ? "kernel " + s.sys.kernel : ""].filter(x => x).join(" · ") }
+                    Caption { Layout.fillWidth: true; elide: Text.ElideRight; pal: s.pal; size: 0.6 * s.u; text: [s.sys.osName, s.sys.plasmaVersion ? "Plasma " + s.sys.plasmaVersion : "", s.sys.kernel ? "kernel " + s.sys.kernel : ""].filter(x => x).join(" · ") }
+                }
+                // the weather, from the tray weather widget's station: now, then the next three days
+                Rectangle { visible: s.hasWeather; Layout.preferredWidth: 1; Layout.preferredHeight: 2.4 * s.u; color: s.pal.track }
+                RowLayout {
+                    visible: s.hasWeather
+                    Layout.minimumWidth: implicitWidth
+                    spacing: 0.8 * s.u
+                    Kirigami.Icon { source: s.wx.icon; Layout.preferredWidth: 2.4 * s.u; Layout.preferredHeight: 2.4 * s.u }
+                    Row {
+                        Text { id: wxTemp; text: Fmt.num(s.wx.temp); color: s.pal.text; font.family: s.uiFont; font.pixelSize: 2.4 * s.u; font.weight: Font.ExtraLight }
+                        Text { text: "°F"; color: s.pal.subtext; font.family: s.uiFont; font.pixelSize: 0.9 * s.u; anchors.baseline: wxTemp.baseline }
+                    }
+                    Column {
+                        Text { text: s.wx.condition; width: Math.min(implicitWidth, 15 * s.u); elide: Text.ElideRight; color: s.pal.text; font.family: s.uiFont; font.pixelSize: 1 * s.u; font.weight: Font.Medium; font.capitalization: Font.Capitalize }
+                        // the wind, then the town (Alan read "H/L" as lat/long); capped so a long town name
+                        // trails off instead of pushing the header's status off the edge
+                        Caption { pal: s.pal; size: 0.6 * s.u; width: Math.min(implicitWidth, 15 * s.u); elide: Text.ElideRight; text: [s.wx.wind, s.wx.place].filter(x => x).join(" · ") }
+                    }
+                    Repeater {
+                        model: s.wx.days
+                        delegate: Column {
+                            required property var modelData
+                            Layout.leftMargin: 0.6 * s.u
+                            spacing: 0.1 * s.u
+                            Caption { anchors.horizontalCenter: parent.horizontalCenter; pal: s.pal; size: 0.55 * s.u; text: modelData.day }
+                            Kirigami.Icon { anchors.horizontalCenter: parent.horizontalCenter; source: modelData.icon; width: 1.3 * s.u; height: width }
+                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: Fmt.num(modelData.high) + "°"; color: s.pal.subtext; font.family: s.mono; font.pixelSize: 0.62 * s.u }
+                        }
+                    }
                 }
                 Item { Layout.fillWidth: true }
-                Pair { label: "up"; value: Fmt.duration(s.sys.uptime) }
-                Pair { label: "load"; value: [s.sys.loadAverage, s.sys.loadAverage5, s.sys.loadAverage15].map(v => Fmt.num(v, 2)).join(" ") }
-                Pair { label: "procs"; value: Fmt.num(s.sys.processCount) }
-                Pair { label: "threads"; value: Fmt.num(s.sys.threadTotal) }
+                Pair { Layout.minimumWidth: implicitWidth; label: "up"; value: Fmt.duration(s.sys.uptime) }
+                Pair { Layout.minimumWidth: implicitWidth; label: "load"; value: [s.sys.loadAverage, s.sys.loadAverage5, s.sys.loadAverage15].map(v => Fmt.num(v, 2)).join(" ") }
+                // procs and threads made room for the weather
                 Text {
                     readonly property var status: Temps.status(s.sys.temps)
                     text: status.text
+                    Layout.minimumWidth: implicitWidth
                     color: ({ normal: s.pal.accent, warm: s.pal.warn, hot: s.pal.hot })[status.level] || s.pal.subtext
                     font.family: s.mono; font.pixelSize: 0.72 * s.u
                 }
