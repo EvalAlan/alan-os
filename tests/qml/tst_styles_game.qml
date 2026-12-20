@@ -23,6 +23,12 @@ Item {
         for (const c of it.children) { const g = firstGlass(c); if (g) return g; }
         return null;
     }
+    // the block a style titles "GPU" (a Section's title, a Floating line's label)
+    function gpuBlock(it) {
+        if (it.title === "GPU" && it.children.length > 1 || it.label === "GPU") return it;
+        for (const c of it.children) { const g = gpuBlock(c); if (g) return g; }
+        return null;
+    }
     function check(file, label) {
         const comp = Qt.createComponent("../../widgets/org.alanos.sysdisplay/contents/ui/" + file);
         if (comp.status !== Component.Ready) { ok(label + " loads", false, comp.errorString()); return; }
@@ -32,6 +38,11 @@ Item {
         s.forceLayout && s.forceLayout();
         let all = texts(s).join(" ");
         ok(label + " shows fps while gaming", /118\s*fps/.test(all), all.slice(0, 160));
+        if (file !== "InstrumentPanel.qml") {
+            const gpu = texts(gpuBlock(s)).join(" ");
+            ok(label + " fps is in the GPU block", /118\s*fps/.test(gpu), gpu);
+            ok(label + " fps is only in the GPU block", (all.match(/fps/g) || []).length === (gpu.match(/fps/g) || []).length, all.slice(0, 200));
+        }
         if (file === "InstrumentPanel.qml") {
             const head = texts(firstGlass(s)).join(" ");
             ok("panel header has no fps", !/fps/i.test(head), head);
