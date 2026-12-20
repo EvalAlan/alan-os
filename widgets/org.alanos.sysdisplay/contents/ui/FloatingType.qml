@@ -20,6 +20,7 @@ StyleBase {
         property var history2: []           // a second, unfilled line on the same scale (upload)
         property color color2: s.pal.warn
         property real peak: 100
+        property real peak2: -1             // the second line's scale: -1 = the same as the first, 0 = its own
         property color color: s.pal.accent
         property color valueColor: s.ink
         property bool filled: true
@@ -38,7 +39,7 @@ StyleBase {
         Item {
             Layout.fillWidth: true; Layout.preferredHeight: 1.7 * s.u
             HistoryGraph { anchors.fill: parent; values: line.history; maxValue: line.peak; color: line.color; lineWidth: 1.3; filled: line.filled }
-            HistoryGraph { anchors.fill: parent; visible: line.history2.length > 0; values: line.history2; maxValue: line.peak; color: line.color2; lineWidth: 1.1; filled: false }
+            HistoryGraph { anchors.fill: parent; visible: line.history2.length > 0; values: line.history2; maxValue: line.peak2 >= 0 ? line.peak2 : line.peak; color: line.color2; lineWidth: 1.1; filled: false }
         }
     }
 
@@ -92,13 +93,6 @@ StyleBase {
                 size: 0.55 * s.u; color: s.inkSoft; font.letterSpacing: 0.25 * s.u
                 text: [s.sys.hostname, s.sys.osName, "up " + Fmt.duration(s.sys.uptime)].filter(x => x).join(" · ")
             }
-            // while a full-screen window (a game) is drawing: its frame rate
-            Line {
-                visible: s.sys.gaming
-                label: "FPS"; value: Fmt.num(s.sys.gameFps); unit: "fps"
-                sub: s.sys.gameName + " · " + Fmt.num(s.sys.gameFrametime, 1) + " ms"
-                history: s.sys.fpsHistory; peak: 0; filled: false; color: s.pal.accent
-            }
             Line {
                 label: "CPU"; value: Fmt.num(s.sys.cpuUsage); unit: "%"
                 sub: Fmt.num(s.sys.cpuFreqGHz, 1) + " GHz · " + Fmt.temp(s.sys.cpuTemp)
@@ -106,8 +100,10 @@ StyleBase {
             }
             Line {
                 label: "GPU"; value: Fmt.num(s.sys.gpuUsage); unit: "%"
-                sub: Fmt.num(s.sys.gpuPower) + " W · " + Fmt.temp(s.sys.gpuTemp) + " · " + Fmt.bytes(s.sys.vramUsed)
+                // while a game is drawing, its frame rate leads and its line joins the graph
+                sub: (s.sys.gaming ? "<font color='" + s.pal.accent + "'>" + Fmt.num(s.sys.gameFps) + " fps</font> · " : "") + Fmt.num(s.sys.gpuPower) + " W · " + Fmt.temp(s.sys.gpuTemp) + " · " + Fmt.bytes(s.sys.vramUsed)
                 history: s.sys.gpuHistory; color: s.pal.gpu
+                history2: s.sys.gaming ? s.sys.fpsHistory : []; color2: s.pal.accent; peak2: 0
             }
             Line {
                 label: "RAM"; value: Fmt.bytes(s.sys.memUsed).split(" ")[0]; unit: Fmt.bytes(s.sys.memUsed).split(" ")[1] || ""
