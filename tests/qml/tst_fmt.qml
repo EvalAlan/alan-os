@@ -34,6 +34,8 @@ QtObject {
         eq("temp status hot", Fmt.tempStatus(50, 95).text, "● running hot");
         eq("peak and average", Fmt.peakAvg([2, 4, NaN, 12]), "peak 12% · avg 6%");
         eq("peak and average of nothing", Fmt.peakAvg([]), "");
+        eq("lowest", Fmt.lowest([120, NaN, 0, 86, 118]), 86);
+        eq("lowest of nothing", isNaN(Fmt.lowest([])), true);
         Qt.quit();
     }
 }

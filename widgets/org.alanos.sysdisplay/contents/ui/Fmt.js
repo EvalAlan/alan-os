@@ -71,3 +71,9 @@ function peakAvg(list) {
     const peak = Math.max.apply(null, v), avg = v.reduce((a, b) => a + b, 0) / v.length;
     return "peak " + pct(peak) + " · avg " + pct(avg);
 }
+
+// the lowest known reading above 0 in a history (a game's worst frame rate); NaN if none
+function lowest(list) {
+    const v = (list || []).filter(x => known(x) && x > 0);
+    return v.length ? Math.min.apply(null, v) : NaN;
+}
