@@ -131,6 +131,11 @@ Item {
         out.push(isFinite(v) ? v : 0);
         return out;
     }
+    // like push, but an unknown reading is left out rather than drawn as 0: a game's first
+    // second has no frame rate yet, and a 0 there draws a plunge that never happened
+    function pushReading(list, v) {
+        return isFinite(v) ? push(list, v) : list;
+    }
 
     Timer {
         interval: 1000; running: true; repeat: true; triggeredOnStart: true
@@ -149,7 +154,7 @@ Item {
             data.cpuTempHistory = data.push(data.cpuTempHistory, data.cpuTemp);
             data.gpuTempHistory = data.push(data.gpuTempHistory, data.gpuJunction);
             data.ssdTempHistory = data.push(data.ssdTempHistory, data.ssdTemp);
-            data.fpsHistory = data.gaming ? data.push(data.fpsHistory, data.gameFps) : [];
+            data.fpsHistory = data.gaming ? data.pushReading(data.fpsHistory, data.gameFps) : [];
         }
     }
 
