@@ -109,27 +109,11 @@ StyleBase {
                     Text { text: s.sys.hostname; color: s.pal.text; font.family: s.uiFont; font.pixelSize: 1 * s.u; font.weight: Font.Medium; font.capitalization: Font.Capitalize }
                     Caption { pal: s.pal; size: 0.6 * s.u; text: [s.sys.osName, s.sys.plasmaVersion ? "Plasma " + s.sys.plasmaVersion : "", s.sys.kernel ? "kernel " + s.sys.kernel : ""].filter(x => x).join(" · ") }
                 }
-                // while a full-screen window (a game) is drawing: its frame rate
-                Rectangle { visible: s.sys.gaming; Layout.preferredWidth: 1; Layout.preferredHeight: 2.4 * s.u; color: s.pal.track }
-                Column {
-                    visible: s.sys.gaming
-                    Row {
-                        Text { id: fpsNum; text: Fmt.num(s.sys.gameFps); color: s.pal.accent; font.family: s.uiFont; font.pixelSize: 2.4 * s.u; font.weight: Font.ExtraLight }
-                        Text { text: " fps"; color: s.pal.subtext; font.family: s.uiFont; font.pixelSize: 0.9 * s.u; anchors.baseline: fpsNum.baseline }
-                    }
-                }
-                Column {
-                    visible: s.sys.gaming
-                    Text { text: s.sys.gameName; color: s.pal.text; font.family: s.uiFont; font.pixelSize: 1 * s.u; font.weight: Font.Medium; elide: Text.ElideRight; width: Math.min(implicitWidth, 14 * s.u) }
-                    Caption { pal: s.pal; size: 0.6 * s.u; text: Fmt.num(s.sys.gameFrametime, 1) + " ms a frame" }
-                }
-                HistoryGraph { visible: s.sys.gaming; Layout.preferredWidth: 9 * s.u; Layout.preferredHeight: 2.6 * s.u; values: s.sys.fpsHistory; maxValue: 0; filled: false; color: s.pal.accent }
                 Item { Layout.fillWidth: true }
                 Pair { label: "up"; value: Fmt.duration(s.sys.uptime) }
                 Pair { label: "load"; value: [s.sys.loadAverage, s.sys.loadAverage5, s.sys.loadAverage15].map(v => Fmt.num(v, 2)).join(" ") }
-                // a game's frame rate takes their room
-                Pair { visible: !s.sys.gaming; label: "procs"; value: Fmt.num(s.sys.processCount) }
-                Pair { visible: !s.sys.gaming; label: "threads"; value: Fmt.num(s.sys.threadTotal) }
+                Pair { label: "procs"; value: Fmt.num(s.sys.processCount) }
+                Pair { label: "threads"; value: Fmt.num(s.sys.threadTotal) }
                 Text {
                     readonly property var status: Temps.status(s.sys.temps)
                     text: status.text
@@ -158,7 +142,8 @@ StyleBase {
             }
         }
 
-        // GPU (two rows tall)
+        // GPU (two rows tall). While a game is drawing, its frame rate joins the top row and
+        // the trend: the ring narrows a little to make room.
         Tile {
             Layout.rowSpan: 2
             ColumnLayout {
@@ -166,10 +151,13 @@ StyleBase {
                 spacing: 0.6 * s.u
                 Head { title: "GPU"; detail: Fmt.num(s.sys.gpuClockGHz, 1) + " GHz" }
                 RowLayout {
-                    spacing: 1 * s.u
-                    Ring { Layout.preferredWidth: 7 * s.u; Layout.preferredHeight: 7 * s.u; value: s.sys.gpuUsage; color: s.pal.gpu; track: s.pal.track; big: Fmt.pct(s.sys.gpuUsage); small: "load"; textColor: s.pal.text; subColor: s.pal.subtext; fontFamily: s.uiFont }
-                    Big { value: Fmt.num(s.sys.gpuTemp); unit: "°C"; sub: "edge · jct " + Fmt.temp(s.sys.gpuJunction); valueColor: Fmt.tempColor(s.sys.gpuTemp, s.pal.text, s.pal.warn, s.pal.hot) }
+                    spacing: (s.sys.gaming ? 0.8 : 1) * s.u
+                    Ring { Layout.preferredWidth: (s.sys.gaming ? 6 : 7) * s.u; Layout.preferredHeight: Layout.preferredWidth; value: s.sys.gpuUsage; color: s.pal.gpu; track: s.pal.track; big: Fmt.pct(s.sys.gpuUsage); small: "load"; textColor: s.pal.text; subColor: s.pal.subtext; fontFamily: s.uiFont }
+                    Big { value: Fmt.num(s.sys.gpuTemp); unit: "°C"; sub: (s.sys.gaming ? "jct " : "edge · jct ") + Fmt.temp(s.sys.gpuJunction); valueColor: Fmt.tempColor(s.sys.gpuTemp, s.pal.text, s.pal.warn, s.pal.hot) }
+                    Rectangle { visible: s.sys.gaming; Layout.preferredWidth: 1; Layout.preferredHeight: 4 * s.u; Layout.leftMargin: 0.2 * s.u; Layout.rightMargin: 0.2 * s.u; color: s.pal.track }
+                    Big { visible: s.sys.gaming; value: Fmt.num(s.sys.gameFps); unit: "fps"; sub: Fmt.num(s.sys.gameFrametime, 1) + " ms"; valueColor: s.pal.accent }
                 }
+                Caption { visible: s.sys.gaming; Layout.fillWidth: true; pal: s.pal; size: 0.6 * s.u; color: s.pal.text; elide: Text.ElideRight; text: s.sys.gameName }
                 GridLayout {
                     columns: 2; Layout.fillWidth: true; Layout.topMargin: 0.6 * s.u
                     rowSpacing: 0.4 * s.u
@@ -178,7 +166,25 @@ StyleBase {
                     Pair { Layout.fillWidth: true; label: "VRAM"; value: Fmt.bytes(s.sys.vramUsed) + " / " + Fmt.bytes(s.sys.vramTotal) }
                     Pair { Layout.fillWidth: true; label: "mem"; value: Fmt.temp(s.sys.gpuMemTemp) + " · " + Fmt.num(s.sys.gpuMemClockGHz, 2) + " GHz" }
                 }
-                Trend { title: "load · last 90 s"; values: s.sys.gpuHistory; color: s.pal.gpu }
+                Trend { visible: !s.sys.gaming; title: "load · last 90 s"; values: s.sys.gpuHistory; color: s.pal.gpu }
+                // while gaming: load and frame rate on one graph, each on its own scale
+                ColumnLayout {
+                    visible: s.sys.gaming
+                    Layout.fillWidth: true; Layout.fillHeight: true; Layout.topMargin: 0.6 * s.u
+                    spacing: 0.3 * s.u
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Caption { pal: s.pal; size: 0.55 * s.u; text: "● load"; color: s.pal.gpu }
+                        Caption { pal: s.pal; size: 0.55 * s.u; text: "● fps"; color: s.pal.accent; Layout.leftMargin: 0.6 * s.u }
+                        Item { Layout.fillWidth: true }
+                        Value { pal: s.pal; family: s.mono; size: 0.62 * s.u; color: s.pal.subtext; text: "low " + Fmt.num(Fmt.lowest(s.sys.fpsHistory)) }
+                    }
+                    Item {
+                        Layout.fillWidth: true; Layout.fillHeight: true
+                        HistoryGraph { anchors.fill: parent; values: s.sys.gpuHistory; color: s.pal.gpu; gridLines: 3; gridColor: s.pal.track; dot: false }
+                        HistoryGraph { anchors.fill: parent; values: s.sys.fpsHistory; maxValue: 0; filled: false; color: s.pal.accent; lineWidth: 2 }
+                    }
+                }
             }
         }
 
