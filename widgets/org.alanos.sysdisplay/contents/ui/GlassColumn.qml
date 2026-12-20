@@ -45,7 +45,7 @@ StyleBase {
                         Kirigami.Icon { source: s.wx.icon; Layout.preferredWidth: 1.6 * s.u; Layout.preferredHeight: 1.6 * s.u }
                         Text { text: Fmt.num(s.wx.temp) + "°F"; color: s.pal.text; font.family: s.uiFont; font.pixelSize: 1.5 * s.u; font.weight: Font.ExtraLight }
                     }
-                    Caption { Layout.alignment: Qt.AlignRight; pal: s.pal; size: 0.55 * s.u; text: "H " + Fmt.num(s.wx.high) + "° L " + Fmt.num(s.wx.low) + "°" }
+                    Caption { visible: s.wx.wind !== ""; Layout.alignment: Qt.AlignRight; pal: s.pal; size: 0.55 * s.u; text: s.wx.wind }
                     // the town, on its own line so a long name can't push the card wider
                     Caption {
                         visible: s.wx.place !== ""

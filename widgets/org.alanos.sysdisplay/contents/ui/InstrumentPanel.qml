@@ -122,9 +122,9 @@ StyleBase {
                     }
                     Column {
                         Text { text: s.wx.condition; width: Math.min(implicitWidth, 15 * s.u); elide: Text.ElideRight; color: s.pal.text; font.family: s.uiFont; font.pixelSize: 1 * s.u; font.weight: Font.Medium; font.capitalization: Font.Capitalize }
-                        // today's range, then the town; capped so a long town name trails off (and not the
-                        // temperatures) instead of pushing the header's status off the edge
-                        Caption { pal: s.pal; size: 0.6 * s.u; width: Math.min(implicitWidth, 15 * s.u); elide: Text.ElideRight; text: ["H " + Fmt.num(s.wx.high) + "°", "L " + Fmt.num(s.wx.low) + "°", s.wx.place].filter(x => x).join(" · ") }
+                        // the wind, then the town (Alan read "H/L" as lat/long); capped so a long town name
+                        // trails off instead of pushing the header's status off the edge
+                        Caption { pal: s.pal; size: 0.6 * s.u; width: Math.min(implicitWidth, 15 * s.u); elide: Text.ElideRight; text: [s.wx.wind, s.wx.place].filter(x => x).join(" · ") }
                     }
                     Repeater {
                         model: s.wx.days

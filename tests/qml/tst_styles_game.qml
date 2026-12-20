@@ -58,6 +58,7 @@ Item {
         const wx = data.weather;
         ok(label + " shows the weather in °F", /32\s*°F/.test(all), all.slice(0, 200));
         ok(label + " names the town", /North Tonawanda/i.test(all), all.slice(0, 260));
+        ok(label + " shows the wind, not a high/low that reads like lat/long", /8 mph SSW/i.test(all) && !/\bH 43/.test(all), all.slice(0, 260));
         if (file === "InstrumentPanel.qml") {
             const head = texts(firstGlass(s)).join(" ");
             ok("panel header has the forecast days", /Sun.*Mon.*Tue/.test(head), head);
