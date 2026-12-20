@@ -106,14 +106,21 @@ StyleBase {
                 anchors { fill: parent; leftMargin: 1.4 * s.u; rightMargin: 1.4 * s.u }
                 spacing: 2 * s.u
                 Text { text: s.time; color: s.pal.text; font.family: s.uiFont; font.pixelSize: 2.4 * s.u; font.weight: Font.ExtraLight }
-                Column {
+                // host, OS and kernel: the one part of the strip that gives way when it's short of room
+                // (wide monospace fonts, long uptimes), trailing off instead of pushing the status out
+                ColumnLayout {
+                    spacing: 0
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 6 * s.u
+                    Layout.maximumWidth: implicitWidth
                     Text { text: s.sys.hostname; color: s.pal.text; font.family: s.uiFont; font.pixelSize: 1 * s.u; font.weight: Font.Medium; font.capitalization: Font.Capitalize }
-                    Caption { pal: s.pal; size: 0.6 * s.u; text: [s.sys.osName, s.sys.plasmaVersion ? "Plasma " + s.sys.plasmaVersion : "", s.sys.kernel ? "kernel " + s.sys.kernel : ""].filter(x => x).join(" · ") }
+                    Caption { Layout.fillWidth: true; elide: Text.ElideRight; pal: s.pal; size: 0.6 * s.u; text: [s.sys.osName, s.sys.plasmaVersion ? "Plasma " + s.sys.plasmaVersion : "", s.sys.kernel ? "kernel " + s.sys.kernel : ""].filter(x => x).join(" · ") }
                 }
                 // the weather, from the tray weather widget's station: now, then the next three days
                 Rectangle { visible: s.hasWeather; Layout.preferredWidth: 1; Layout.preferredHeight: 2.4 * s.u; color: s.pal.track }
                 RowLayout {
                     visible: s.hasWeather
+                    Layout.minimumWidth: implicitWidth
                     spacing: 0.8 * s.u
                     Kirigami.Icon { source: s.wx.icon; Layout.preferredWidth: 2.4 * s.u; Layout.preferredHeight: 2.4 * s.u }
                     Row {
@@ -139,12 +146,13 @@ StyleBase {
                     }
                 }
                 Item { Layout.fillWidth: true }
-                Pair { label: "up"; value: Fmt.duration(s.sys.uptime) }
-                Pair { label: "load"; value: [s.sys.loadAverage, s.sys.loadAverage5, s.sys.loadAverage15].map(v => Fmt.num(v, 2)).join(" ") }
+                Pair { Layout.minimumWidth: implicitWidth; label: "up"; value: Fmt.duration(s.sys.uptime) }
+                Pair { Layout.minimumWidth: implicitWidth; label: "load"; value: [s.sys.loadAverage, s.sys.loadAverage5, s.sys.loadAverage15].map(v => Fmt.num(v, 2)).join(" ") }
                 // procs and threads made room for the weather
                 Text {
                     readonly property var status: Temps.status(s.sys.temps)
                     text: status.text
+                    Layout.minimumWidth: implicitWidth
                     color: ({ normal: s.pal.accent, warm: s.pal.warn, hot: s.pal.hot })[status.level] || s.pal.subtext
                     font.family: s.mono; font.pixelSize: 0.72 * s.u
                 }
