@@ -63,3 +63,11 @@ function tempStatus(cpu, gpu) {
     if (hottest >= 75) return { level: "warm", text: "● warm", value: hottest };
     return { level: "normal", text: "● all temps normal", value: hottest };
 }
+
+// "peak 48% · avg 12%" over a history list (percentages); "" while it is empty
+function peakAvg(list) {
+    const v = (list || []).filter(known);
+    if (!v.length) return "";
+    const peak = Math.max.apply(null, v), avg = v.reduce((a, b) => a + b, 0) / v.length;
+    return "peak " + pct(peak) + " · avg " + pct(avg);
+}

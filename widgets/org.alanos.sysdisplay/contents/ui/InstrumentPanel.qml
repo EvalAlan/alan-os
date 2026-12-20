@@ -29,11 +29,12 @@ StyleBase {
         property string unit: ""
         property string sub: ""
         property color valueColor: s.pal.text
+        property color subColor: s.pal.subtext
         Row {
             Text { text: parent.parent.value; color: parent.parent.valueColor; font.family: s.uiFont; font.pixelSize: 2.8 * s.u; font.weight: Font.ExtraLight }
             Text { text: parent.parent.unit; color: s.pal.subtext; font.family: s.uiFont; font.pixelSize: 1.1 * s.u; anchors.baseline: parent.children[0].baseline }
         }
-        Caption { pal: s.pal; size: 0.6 * s.u; text: parent.sub; topPadding: 0.3 * s.u }
+        Caption { pal: s.pal; size: 0.6 * s.u; text: parent.sub; color: parent.subColor; topPadding: 0.3 * s.u }
     }
     component Pair: Text {
         property string label
@@ -43,6 +44,28 @@ StyleBase {
         color: s.pal.subtext
         font.family: s.mono
         font.pixelSize: 0.72 * s.u
+    }
+
+    // the rest of a tile: a history with quarter gridlines, its title and peak and average
+    component Trend: ColumnLayout {
+        property string title
+        property var values: []
+        property color color: s.pal.accent
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        Layout.topMargin: 0.6 * s.u
+        spacing: 0.3 * s.u
+        RowLayout {
+            Layout.fillWidth: true
+            Caption { pal: s.pal; size: 0.55 * s.u; text: parent.parent.title }
+            Item { Layout.fillWidth: true }
+            Value { pal: s.pal; family: s.mono; size: 0.62 * s.u; color: s.pal.subtext; text: Fmt.peakAvg(parent.parent.values) }
+        }
+        HistoryGraph {
+            Layout.fillWidth: true; Layout.fillHeight: true
+            values: parent.values; color: parent.color
+            gridLines: 3; gridColor: s.pal.track
+        }
     }
 
     // one temperature: name, value coloured by heat, and a bar from 20 °C to 10° past its red limit
@@ -131,7 +154,7 @@ StyleBase {
                 }
                 Caption { pal: s.pal; size: 0.6 * s.u; text: s.sys.cpuCount + " threads"; Layout.topMargin: 0.6 * s.u }
                 CoreBars { Layout.fillWidth: true; Layout.preferredHeight: 3 * s.u; values: s.sys.cores; color: s.pal.accent; warn: s.pal.warn; track: s.pal.track }
-                HistoryGraph { Layout.fillWidth: true; Layout.fillHeight: true; Layout.topMargin: 0.6 * s.u; values: s.sys.cpuHistory; color: s.pal.accent }
+                Trend { title: "load · last 90 s"; values: s.sys.cpuHistory; color: s.pal.accent }
             }
         }
 
@@ -155,7 +178,7 @@ StyleBase {
                     Pair { Layout.fillWidth: true; label: "VRAM"; value: Fmt.bytes(s.sys.vramUsed) + " / " + Fmt.bytes(s.sys.vramTotal) }
                     Pair { Layout.fillWidth: true; label: "mem"; value: Fmt.temp(s.sys.gpuMemTemp) + " · " + Fmt.num(s.sys.gpuMemClockGHz, 2) + " GHz" }
                 }
-                HistoryGraph { Layout.fillWidth: true; Layout.fillHeight: true; Layout.topMargin: 0.6 * s.u; values: s.sys.gpuHistory; color: s.pal.gpu }
+                Trend { title: "load · last 90 s"; values: s.sys.gpuHistory; color: s.pal.gpu }
             }
         }
 
@@ -173,7 +196,7 @@ StyleBase {
                     Pair { label: "cached"; value: Fmt.bytes(s.sys.memCached) }
                     Pair { label: "swap"; value: Fmt.bytes(s.sys.swapUsed) + " / " + Fmt.bytes(s.sys.swapTotal) }
                 }
-                HistoryGraph { Layout.fillWidth: true; Layout.fillHeight: true; values: s.sys.memHistory; color: s.pal.ram }
+                HistoryGraph { Layout.fillWidth: true; Layout.fillHeight: true; values: s.sys.memHistory; color: s.pal.ram; gridLines: 1; gridColor: s.pal.track }
             }
         }
 
@@ -185,8 +208,8 @@ StyleBase {
                 Head { title: "Network" }
                 Row {
                     spacing: 1.6 * s.u
-                    Big { value: Fmt.rateParts(s.sys.netDown).value; unit: " " + Fmt.rateParts(s.sys.netDown).unit; sub: "↓ down" }
-                    Big { value: Fmt.rateParts(s.sys.netUp).value; unit: " " + Fmt.rateParts(s.sys.netUp).unit; sub: "↑ up" }
+                    Big { value: Fmt.rateParts(s.sys.netDown).value; unit: " " + Fmt.rateParts(s.sys.netDown).unit; sub: "↓ down"; subColor: s.pal.accent }
+                    Big { value: Fmt.rateParts(s.sys.netUp).value; unit: " " + Fmt.rateParts(s.sys.netUp).unit; sub: "↑ up"; subColor: s.pal.warn }
                 }
                 Repeater {
                     model: s.sys.addresses
@@ -195,7 +218,7 @@ StyleBase {
                 Item {
                     Layout.fillWidth: true; Layout.fillHeight: true
                     readonly property real peak: Math.max(1, Math.max.apply(null, s.sys.downHistory.concat(s.sys.upHistory)) * 1.15)
-                    HistoryGraph { anchors.fill: parent; values: s.sys.downHistory; maxValue: parent.peak; color: s.pal.accent }
+                    HistoryGraph { anchors.fill: parent; values: s.sys.downHistory; maxValue: parent.peak; color: s.pal.accent; gridLines: 1; gridColor: s.pal.track }
                     HistoryGraph { anchors.fill: parent; values: s.sys.upHistory; maxValue: parent.peak; color: s.pal.warn; filled: false }
                 }
             }
@@ -310,7 +333,7 @@ StyleBase {
                         Item {
                             Layout.fillWidth: true; Layout.fillHeight: true
                             function shift(list) { return list.map(v => v > 0 ? v - 20 : 0); }
-                            HistoryGraph { anchors.fill: parent; maxValue: 80; filled: false; color: s.pal.ram; values: parent.shift(s.sys.ssdTempHistory) }
+                            HistoryGraph { anchors.fill: parent; maxValue: 80; filled: false; color: s.pal.ram; values: parent.shift(s.sys.ssdTempHistory); gridLines: 1; gridColor: s.pal.track }
                             HistoryGraph { anchors.fill: parent; maxValue: 80; filled: false; color: s.pal.gpu; values: parent.shift(s.sys.gpuTempHistory) }
                             HistoryGraph { anchors.fill: parent; maxValue: 80; filled: false; color: s.pal.accent; values: parent.shift(s.sys.cpuTempHistory) }
                         }

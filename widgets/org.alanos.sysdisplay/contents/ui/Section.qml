@@ -21,7 +21,8 @@ ColumnLayout {
         Layout.fillWidth: true
         Caption { pal: sec.pal; size: 0.6 * sec.u; text: sec.title }
         Item { Layout.fillWidth: true }
-        Value { pal: sec.pal; family: sec.mono; size: 0.82 * sec.u; text: sec.detail }
+        // styled, so a detail can colour a legend ("↓" in the graph's colour)
+        Value { pal: sec.pal; family: sec.mono; size: 0.82 * sec.u; text: sec.detail; textFormat: Text.StyledText }
         Value {
             visible: sec.showTemp
             pal: sec.pal; family: sec.mono; size: 0.82 * sec.u

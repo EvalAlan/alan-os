@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
+import org.kde.kirigami as Kirigami
 
 // A ring gauge: track, gradient arc with a soft glow, big value and a small label inside.
 Item {
@@ -15,7 +16,13 @@ Item {
     property string fontFamily: ""
     implicitWidth: 100; implicitHeight: width
 
-    property real shown: isFinite(value) ? Math.max(0, Math.min(100, value)) : 0
+    readonly property real target: isFinite(value) ? Math.max(0, Math.min(100, value)) : 0
+    property real shown: target
+    // glide to each new reading on the beat instead of jumping (follows Plasma's animation speed)
+    // a change too small to see jumps: each glide redraws the screen for its whole length
+    property bool glide: false
+    Beat { onTriggered: { ring.glide = Math.abs(ring.target - ring.shown) >= 1; ring.shown = ring.target; } }
+    Behavior on shown { enabled: ring.glide; NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
 
     readonly property real r: (Math.min(width, height) - thickness) / 2 - thickness * 0.4
 

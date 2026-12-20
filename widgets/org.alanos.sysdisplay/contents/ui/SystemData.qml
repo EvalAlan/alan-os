@@ -271,15 +271,22 @@ Item {
                 return;
             }
             // the five busiest processes that have a CPU reading (new ones have none yet)
-            const rows = [], n = procSorted.rowCount();
-            for (let r = 0; r < n && rows.length < 5; r++) {
+            const rows = [], idle = [], n = procSorted.rowCount();
+            const row = (r, cpu) => ({
+                name: procSorted.data(procSorted.index(r, 0), Qt.DisplayRole),
+                cpu: data.cpuCount > 0 ? cpu / data.cpuCount : cpu,
+                memory: data.number(procSorted.data(procSorted.index(r, 2), Qt.DisplayRole))
+            });
+            for (let r = 0; r < n; r++) {
                 const cpu = data.number(procSorted.data(procSorted.index(r, 1), Qt.DisplayRole));
-                if (!isFinite(cpu)) continue;
-                rows.push({
-                    name: procSorted.data(procSorted.index(r, 0), Qt.DisplayRole),
-                    cpu: data.cpuCount > 0 ? cpu / data.cpuCount : cpu,
-                    memory: data.number(procSorted.data(procSorted.index(r, 2), Qt.DisplayRole))
-                });
+                if (isFinite(cpu)) { if (rows.length < 5) rows.push(row(r, cpu)); }
+                else idle.push(row(r, 0));
+            }
+            // On a quiet machine only a few processes register any CPU (the rest show blank,
+            // which is 0 %): fill the list with the ones holding the most memory.
+            if (rows.length && rows.length < 5) {
+                idle.sort((a, b) => (isFinite(b.memory) ? b.memory : -1) - (isFinite(a.memory) ? a.memory : -1));
+                for (let i = 0; i < idle.length && rows.length < 5; i++) rows.push(idle[i]);
             }
             data.processes = rows;
             procModel.enabled = false;
