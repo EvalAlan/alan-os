@@ -95,7 +95,7 @@ StyleBase {
                 spacing: 0.5 * s.u
                 Kirigami.Icon { source: s.wx.icon; Layout.preferredWidth: 1.4 * s.u; Layout.preferredHeight: 1.4 * s.u }
                 Text { text: Fmt.num(s.wx.temp) + "°F"; color: s.ink; font.family: s.uiFont; font.pixelSize: 1.05 * s.u; font.weight: Font.Light }
-                Text { text: [s.wx.condition, "H " + Fmt.num(s.wx.high) + "° L " + Fmt.num(s.wx.low) + "°"].filter(x => x).join(" · "); color: s.inkSoft; font.family: s.uiFont; font.pixelSize: 0.8 * s.u; font.weight: Font.Light }
+                Text { text: [s.wx.condition, "H " + Fmt.num(s.wx.high) + "° L " + Fmt.num(s.wx.low) + "°", s.wx.place].filter(x => x).join(" · "); color: s.inkSoft; font.family: s.uiFont; font.pixelSize: 0.8 * s.u; font.weight: Font.Light }
             }
             Caption {
                 Layout.alignment: Qt.AlignRight

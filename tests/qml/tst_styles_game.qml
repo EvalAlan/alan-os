@@ -57,6 +57,7 @@ Item {
         // weather, from the tray widget's station; hidden when there is none
         const wx = data.weather;
         ok(label + " shows the weather in °F", /32\s*°F/.test(all), all.slice(0, 200));
+        ok(label + " names the town", /North Tonawanda/i.test(all), all.slice(0, 260));
         if (file === "InstrumentPanel.qml") {
             const head = texts(firstGlass(s)).join(" ");
             ok("panel header has the forecast days", /Sun.*Mon.*Tue/.test(head), head);

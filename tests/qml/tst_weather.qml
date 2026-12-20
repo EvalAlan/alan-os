@@ -7,6 +7,7 @@ Item {
     function eq(name, got, want) { console.warn((JSON.stringify(got) === JSON.stringify(want) ? "PASS " : "FAIL ") + name + ": got " + JSON.stringify(got) + " want " + JSON.stringify(want)); }
     readonly property var sample: ({
         "Condition Icon": "weather-none-available",
+        "Place": "North Tonawanda, United States, US",
         "Temperature": 0, "Temperature Unit": 6001,
         "Wind Direction": "SSW", "Wind Speed": 13, "Wind Speed Unit": 9002,
         "Total Weather Days": 7,
@@ -31,6 +32,10 @@ Item {
         eq("fahrenheit kept", f.temp, -4);
         eq("km/h to mph", f.wind, "12 mph SSW");
         eq("current conditions win when present", Weather.parse(Object.assign({}, sample, { "Current Conditions": "Light Snow", "Condition Icon": "weather-snow" })).condition, "light snow");
+        eq("town name only", w.place, "North Tonawanda");
+        const noPlace = Object.assign({}, sample); delete noPlace["Place"];
+        eq("no place", Weather.parse(noPlace).place, "");
+        eq("placeholder tonight high falls back to tomorrow", Weather.parse(Object.assign({}, sample, { "Short Forecast Day 0": "Tonight|weather-overcast|thick cloud|N/U|0|27" })).high, 43);
         eq("no data", Weather.parse({}), null);
         eq("unknown temperature", isNaN(Weather.parse(Object.assign({}, sample, { "Temperature": "N/A" })).temp), true);
         const rc = "[Containments][106][Applets][166][Configuration][WeatherStation]\nplaceDisplayName=North Tonawanda, United States, US\nplaceInfo=North Tonawanda, United States, US|5129245\nprovider=bbcukmet\n\n[Other]\nx=1\n";

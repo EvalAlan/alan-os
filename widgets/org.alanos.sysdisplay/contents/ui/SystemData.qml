@@ -167,7 +167,7 @@ Item {
     readonly property string netCmd: "sh -c 'ip -4 route show default; echo --; ip -4 -br addr'"
     // threads, read once; df is separate and time-limited because a stuck network mount can hang it
     readonly property string threadsCmd: "nproc"
-    // the tray weather widget's station (re-read now and then, in case it changes there)
+    // the tray weather widget's station, re-read every minute so a new location there shows soon
     readonly property string stationCmd: "sh -c 'cat \"${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc\"'"
     property string diskCmd: "timeout 5 df -B1 --output=source,size,used,target -x tmpfs -x devtmpfs -x efivarfs -x overlay -x squashfs -x vfat"
 
@@ -194,13 +194,19 @@ Item {
     // ---- weather, from the same station as the tray weather widget ----
     property string weatherSource: ""   // "provider|weather|place"; "" without a tray weather station
     property var weather: null          // Weather.parse result: °F, mph; null until known
-    Timer { interval: 1800000; running: true; repeat: true; triggeredOnStart: true; onTriggered: exec.connectSource(data.stationCmd) }
-    onWeatherSourceChanged: if (!weatherSource) weather = null
+    Timer { interval: 60000; running: true; repeat: true; triggeredOnStart: true; onTriggered: exec.connectSource(data.stationCmd) }
+    // a new station clears the old one's weather; a late answer for an old station is ignored
+    onWeatherSourceChanged: weather = null
+    function acceptWeather(source, d) {
+        if (source !== weatherSource) return;
+        const w = Weather.parse(d);
+        if (w) weather = w;
+    }
     P5Support.DataSource {
         engine: "weather"
         interval: 1800000
         connectedSources: data.weatherSource ? [data.weatherSource] : []
-        onNewData: (source, d) => { const w = Weather.parse(d); if (w) data.weather = w; }
+        onNewData: (source, d) => data.acceptWeather(source, d)
     }
 
     // sensors.sh output (its header lists the lines)

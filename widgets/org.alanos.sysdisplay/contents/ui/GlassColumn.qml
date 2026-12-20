@@ -46,6 +46,12 @@ StyleBase {
                         Text { text: Fmt.num(s.wx.temp) + "°F"; color: s.pal.text; font.family: s.uiFont; font.pixelSize: 1.5 * s.u; font.weight: Font.ExtraLight }
                     }
                     Caption { Layout.alignment: Qt.AlignRight; pal: s.pal; size: 0.55 * s.u; text: "H " + Fmt.num(s.wx.high) + "° L " + Fmt.num(s.wx.low) + "°" }
+                    // the town, on its own line so a long name can't push the card wider
+                    Caption {
+                        visible: s.wx.place !== ""
+                        Layout.alignment: Qt.AlignRight; Layout.maximumWidth: 8 * s.u
+                        pal: s.pal; size: 0.5 * s.u; elide: Text.ElideRight; text: s.wx.place
+                    }
                 }
                 Caption { visible: !s.hasWeather; pal: s.pal; size: 0.6 * s.u; color: s.pal.accent; text: "● live"; Layout.alignment: Qt.AlignBottom }
             }

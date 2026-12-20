@@ -13,7 +13,7 @@ Item {
 
     // the weather (°F, mph), or a blank stand-in while there is none, so bindings never read null
     readonly property bool hasWeather: !!(sys && sys.weather)
-    readonly property var wx: hasWeather ? sys.weather : ({ temp: NaN, condition: "", icon: "", high: NaN, low: NaN, wind: "", days: [] })
+    readonly property var wx: hasWeather ? sys.weather : ({ place: "", temp: NaN, condition: "", icon: "", high: NaN, low: NaN, wind: "", days: [] })
 
     // the time in the user's short format, without seconds ("3:34 PM" or "15:34")
     property string time: ""

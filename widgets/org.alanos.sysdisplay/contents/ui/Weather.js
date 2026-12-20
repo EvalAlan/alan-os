@@ -28,7 +28,7 @@ function forecastDay(text) {
     return p.length >= 5 ? { day: p[0], icon: p[1], summary: p[2], high: p[3], low: p[4] } : null;
 }
 
-// The engine's data map → { temp, condition, icon, high, low, wind, days: [{ day, icon, high, low }] },
+// The engine's data map → { place, temp, condition, icon, high, low, wind, days: [{ day, icon, high, low }] },
 // or null when there is nothing to show.
 function parse(data) {
     if (!data || data["Temperature"] === undefined && data["Short Forecast Day 0"] === undefined) return null;
@@ -41,9 +41,12 @@ function parse(data) {
     const today = days[0] || null;
     const current = String(data["Current Conditions"] || "");
     const icon = String(data["Condition Icon"] || "");
-    const withHigh = days.slice(0, 2).find(d => d.high !== "");
+    // tonight's high is often blank or a placeholder ("N/U"): take the first real one
+    const withHigh = days.slice(0, 2).find(d => isFinite(toF(d.high, unit)));
     const speed = toMph(data["Wind Speed"], Number(data["Wind Speed Unit"]));
     return {
+        // the town alone: "North Tonawanda, United States, US" → "North Tonawanda"
+        place: String(data["Place"] || "").split(",")[0].trim(),
         temp: toF(data["Temperature"], unit),
         condition: (current || (today ? today.summary : "")).toLowerCase(),
         icon: icon && icon !== "weather-none-available" ? icon : (today ? today.icon : "weather-none-available"),
