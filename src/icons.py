@@ -3,10 +3,12 @@
 Apple blue to Alan-OS slate (symbols on folders use the teal accent).
 
 usage: icons.py OUT_DIR THEME_NAME BASE_THEME   (e.g. build/icons/AlanOS "Alan-OS" WhiteSur-dark)
+Dolphin gets the slate folder too: WhiteSur draws it as Finder.
 Uses Breeze as its parent if WhiteSur isn't installed.
 """
 import os
 from pathlib import Path
+import shutil
 import sys
 
 out, name, base = sys.argv[1:4]
@@ -40,11 +42,25 @@ for f in sorted(os.listdir(src)) if src else ():
     open(f"{dst}/{f}", "w").write(svg)
     n += 1
 
+# WhiteSur's Dolphin icon is the Finder face; give Dolphin the slate folder instead
+apps = ""
+if os.path.isfile(f"{dst}/folder.svg"):
+    os.makedirs(f"{out}/apps/scalable", exist_ok=True)
+    shutil.copyfile(f"{dst}/folder.svg", f"{out}/apps/scalable/org.kde.dolphin.svg")
+    apps = """
+[apps/scalable]
+Size=64
+Context=Applications
+MinSize=16
+MaxSize=512
+Type=Scalable
+"""
+
 open(f"{out}/index.theme", "w").write(f"""[Icon Theme]
 Name={name}
 Comment=Alan-OS branding and icons
 Inherits={inherits}
-Directories=places/scalable
+Directories=places/scalable{",apps/scalable" if apps else ""}
 
 [places/scalable]
 Size=64
@@ -52,5 +68,5 @@ Context=Places
 MinSize=16
 MaxSize=512
 Type=Scalable
-""")
+{apps}""")
 print(f"{name}: {n} folder icons recoloured" if src else f"{name}: using Breeze icons")
