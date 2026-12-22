@@ -201,7 +201,9 @@ out at the monitor's refresh rate.
 With no game running, the same spot shows a local AI model served by llama.cpp's `llama-server`
 (alone or as a router of models, on port 8080 or 8081): its speed in tokens per second while it
 writes (or its last run's speed while idle), what it's doing, and its name, quantization and
-context in use. A model that is asleep or unloaded isn't shown.
+context in use. A model that is asleep or unloaded isn't shown. If you start `llama-server` with
+`--sleep-idle-seconds`, add `--metrics` too: without it, the display has to check on the model in a
+way that counts as use, and it never falls asleep.
 
 | Glass column | Instrument panel | Floating type |
 |---|---|---|

@@ -22,8 +22,14 @@ QtObject {
         eq("lone server: its model", Ai.model({ data: [{ id: "gemma.gguf" }] }), { name: "gemma.gguf", port: null, state: "loaded" });
         eq("no answer", Ai.model(null), null);
 
-        eq("props", Ai.props({ model_ftype: "MXFP4 MoE", is_sleeping: false }), { quant: "MXFP4 MoE", sleeping: false });
-        eq("props asleep", Ai.props({ is_sleeping: true }), { quant: "", sleeping: true });
+        eq("props", Ai.props({ model_ftype: "MXFP4 MoE", is_sleeping: false, endpoint_metrics: true, default_generation_settings: { n_ctx: 65536 } }),
+           { quant: "MXFP4 MoE", sleeping: false, metrics: true, contextSize: 65536 });
+        eq("props asleep", Ai.props({ is_sleeping: true }), { quant: "", sleeping: true, metrics: false, contextSize: NaN });
+
+        const metrics = n => "# HELP llamacpp:requests_processing Number of requests processing.\n# TYPE llamacpp:requests_processing gauge\nllamacpp:requests_processing " + n + "\nllamacpp:requests_deferred 3\n";
+        eq("metrics: idle", Ai.busy(metrics(0)), false);
+        eq("metrics: at work", Ai.busy(metrics(2)), true);
+        eq("metrics: no answer", Ai.busy(null), false);
 
         eq("slots idle", Ai.slots([slot(0, 0, false, 600, 673), slot(1, -1, false, 0, 0)]).state, "idle");
         eq("slots reading the prompt", Ai.slots([slot(0, 3, true, 0, 2600)]).state, "reading");

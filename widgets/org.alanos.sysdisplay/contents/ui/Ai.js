@@ -2,7 +2,7 @@
 .import "Fmt.js" as Fmt
 // A local AI model served by llama.cpp's llama-server, on its own or as a router of models
 // (llama-server --models-preset): which model is up and how fast it writes, from the server's
-// /models, /props and /slots answers. SystemData.qml does the asking.
+// /models, /props, /metrics and /slots answers. SystemData.qml does the asking.
 
 // where to look for a server, in order; the first that answers is kept
 const SERVERS = ["http://127.0.0.1:8080", "http://127.0.0.1:8081"];
@@ -20,9 +20,18 @@ function model(json) {
     return { name: String(m.id), port: port > 0 ? port : null, state: m.status.value };
 }
 
-// what /props says about the model: { quant ("MXFP4 MoE"; "" if unknown), sleeping }
+// what /props says about the model: { quant ("MXFP4 MoE"; "" if unknown), sleeping,
+// metrics (the server answers /metrics), contextSize }
 function props(json) {
-    return { quant: json && json.model_ftype ? String(json.model_ftype) : "", sleeping: !!(json && json.is_sleeping) };
+    const p = json || {}, n = p.default_generation_settings && p.default_generation_settings.n_ctx;
+    return { quant: p.model_ftype ? String(p.model_ftype) : "", sleeping: !!p.is_sleeping,
+             metrics: !!p.endpoint_metrics, contextSize: n > 0 ? n : NaN };
+}
+
+// whether the model is working on a request, from /metrics (plain text)
+function busy(text) {
+    const m = /^llamacpp:requests_processing\s+(\S+)/m.exec(text || "");
+    return !!m && Number(m[1]) > 0;
 }
 
 // One reading of /slots: { state: "generating" | "reading" | "idle", decoded: { "<slot>:<task>": tokens },

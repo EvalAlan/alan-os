@@ -205,25 +205,33 @@ Item {
     }
     Component.onCompleted: exec.connectSource(threadsCmd)
 
-    // ---- the local AI model: llama-server's /models every 5 s, then the model's /slots every
-    // second while one is up (each a quick local HTTP request) ----
+    // ---- the local AI model: llama-server's /models every 5 s, then the model itself every
+    // second while one is up (each a quick local HTTP request). llama-server counts a /slots
+    // request as use, so asking for it all the time would keep an idle model from ever falling
+    // asleep (--sleep-idle-seconds) and freeing its memory. /metrics doesn't count: it's asked
+    // until the model works, and /slots only while it does. ----
     property string aiServer: ""        // the server that answered ("" while looking)
     property var aiPick: null           // Ai.model's answer
     property var aiSpeedTrack: null     // Ai.step's state
     property int aiTick: 0
-    function getJson(url, done) {
+    function fetch(url, done) {         // done(the answer's text, or null)
         const x = new XMLHttpRequest();
         x.onreadystatechange = () => {
             if (x.readyState !== XMLHttpRequest.DONE) return;
-            let j = null;
-            if (x.status === 200) { try { j = JSON.parse(x.responseText); } catch (e) {} }
-            done(j);
+            done(x.status === 200 ? x.responseText : null);
         };
         x.open("GET", url);
         x.timeout = 900;
         x.send();
     }
-    function setAiModel(pick, base) {
+    function getJson(url, done) {
+        data.fetch(url, text => {
+            let j = null;
+            if (text !== null) { try { j = JSON.parse(text); } catch (e) {} }
+            done(j);
+        });
+    }
+    function setAiModel(pick, base, info) {     // info: Ai.props's answer, once the model is loaded
         if (!pick || !pick.name) {
             aiPick = null; aiModel = ""; aiState = ""; aiQuant = ""; aiRate = NaN; aiLastRate = NaN;
             aiContext = NaN; aiContextSize = NaN; aiHistory = []; aiSpeedTrack = null;
@@ -231,23 +239,34 @@ Item {
         }
         const url = pick.port ? "http://127.0.0.1:" + pick.port : base;
         if (pick.name !== aiModel) { aiHistory = []; aiSpeedTrack = null; aiLastRate = NaN; aiQuant = ""; }
-        aiPick = { name: pick.name, url: url, state: pick.state };
+        aiPick = { name: pick.name, url: url, state: pick.state, metrics: !!info && info.metrics };
         aiModel = pick.name;
+        if (info) { aiQuant = info.quant; if (isFinite(info.contextSize)) aiContextSize = info.contextSize; }
         if (pick.state === "loading") { aiState = "loading"; aiRate = NaN; }
     }
-    function readAiSlots() {
+    function readAi() {
         const pick = aiPick;
         if (!pick || pick.state !== "loaded") return;
-        getJson(pick.url + "/slots", j => {
-            if (!aiPick || aiPick.name !== pick.name || !Array.isArray(j)) return;
-            const r = Ai.slots(j);
-            aiSpeedTrack = Ai.step(aiSpeedTrack, r, Date.now() / 1000);
-            aiState = r.state;
-            aiRate = aiSpeedTrack.rate;
-            aiLastRate = aiSpeedTrack.last;
-            aiContextSize = r.contextSize;
-            if (isFinite(r.context)) aiContext = r.context;
+        const working = aiState === "reading" || aiState === "generating";
+        if (working || !pick.metrics) { readAiSlots(pick); return; }
+        data.fetch(pick.url + "/metrics", text => {
+            if (text === null || !aiPick || aiPick.name !== pick.name) return;
+            if (Ai.busy(text)) readAiSlots(pick);
+            else takeAiReading(Ai.slots([]));
         });
+    }
+    function readAiSlots(pick) {
+        getJson(pick.url + "/slots", j => {
+            if (aiPick && aiPick.name === pick.name && Array.isArray(j)) takeAiReading(Ai.slots(j));
+        });
+    }
+    function takeAiReading(r) {
+        aiSpeedTrack = Ai.step(aiSpeedTrack, r, Date.now() / 1000);
+        aiState = r.state;
+        aiRate = aiSpeedTrack.rate;
+        aiLastRate = aiSpeedTrack.last;
+        if (isFinite(r.contextSize)) aiContextSize = r.contextSize;
+        if (isFinite(r.context)) aiContext = r.context;
     }
     function findAiModel() {
         const tryServer = (i) => {
@@ -261,8 +280,7 @@ Item {
                     // a loaded model may be asleep (its memory freed): show it only while awake
                     getJson((pick.port ? "http://127.0.0.1:" + pick.port : base) + "/props", p => {
                         const info = Ai.props(p);
-                        setAiModel(info.sleeping ? null : pick, base);
-                        if (!info.sleeping) aiQuant = info.quant;
+                        setAiModel(info.sleeping ? null : pick, base, info);
                     });
                 } else if (aiServer) { aiServer = ""; setAiModel(null); }
                 else tryServer(i + 1);
@@ -274,7 +292,7 @@ Item {
         interval: 1000; running: true; repeat: true; triggeredOnStart: true
         onTriggered: {
             if (data.aiTick++ % 5 === 0) data.findAiModel();
-            else data.readAiSlots();
+            else data.readAi();
         }
     }
 
