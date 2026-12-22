@@ -193,7 +193,14 @@ StyleBase {
                     Rectangle { visible: !!s.spot; Layout.preferredWidth: 1; Layout.preferredHeight: 4 * s.u; Layout.leftMargin: 0.2 * s.u; Layout.rightMargin: 0.2 * s.u; color: s.pal.track }
                     Big { visible: !!s.spot; value: s.spot ? s.spot.value : ""; unit: s.spot ? s.spot.unit : ""; sub: s.spot ? s.spot.sub : ""; valueColor: s.pal.accent }
                 }
-                Caption { visible: !!s.spot; Layout.fillWidth: true; pal: s.pal; size: 0.6 * s.u; color: s.pal.text; elide: Text.ElideRight; text: s.spot ? s.spot.name : "" }
+                // the game or model, then a model's quantization and context (one line can't hold them all)
+                ColumnLayout {
+                    visible: !!s.spot
+                    Layout.fillWidth: true
+                    spacing: 0.2 * s.u
+                    Caption { Layout.fillWidth: true; pal: s.pal; size: 0.6 * s.u; color: s.pal.text; elide: Text.ElideRight; text: s.spot ? s.spot.title : "" }
+                    Caption { visible: text !== ""; Layout.fillWidth: true; pal: s.pal; size: 0.6 * s.u; elide: Text.ElideRight; text: s.spot ? [s.spot.quant, s.spot.ctx].filter(x => x).join(" · ") : "" }
+                }
                 GridLayout {
                     columns: 2; Layout.fillWidth: true; Layout.topMargin: 0.6 * s.u
                     rowSpacing: 0.4 * s.u

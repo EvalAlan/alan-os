@@ -25,7 +25,8 @@ StyleBase {
         property color color: s.pal.accent
         property color valueColor: s.ink
         property bool filled: true
-        property string note: ""            // a small line under the graph (what a game or model is)
+        // small lines under the graph, [left, right] each: what a game or model is, then a model's details
+        property var notes: []
         Layout.fillWidth: true
         Layout.bottomMargin: 1.6 * s.u
         spacing: 0.5 * s.u
@@ -43,7 +44,24 @@ StyleBase {
             HistoryGraph { anchors.fill: parent; values: line.history; maxValue: line.peak; color: line.color; lineWidth: 1.3; filled: line.filled }
             HistoryGraph { anchors.fill: parent; visible: line.history2.length > 0; values: line.history2; maxValue: line.peak2 >= 0 ? line.peak2 : line.peak; color: line.color2; lineWidth: 1.1; filled: false }
         }
-        Text { visible: line.note !== ""; Layout.fillWidth: true; elide: Text.ElideRight; text: line.note; color: line.color2; font.family: s.mono; font.pixelSize: 0.7 * s.u }
+        ColumnLayout {
+            visible: line.notes.length > 0
+            Layout.fillWidth: true
+            spacing: 0
+            Repeater {
+                model: line.notes
+                delegate: RowLayout {
+                    id: noteRow
+                    required property var modelData
+                    required property int index
+                    readonly property color ink: index ? s.inkSoft : line.color2
+                    Layout.fillWidth: true
+                    spacing: 0.6 * s.u
+                    Text { Layout.fillWidth: true; elide: Text.ElideRight; text: noteRow.modelData[0]; color: noteRow.ink; font.family: s.mono; font.pixelSize: 0.7 * s.u }
+                    Text { text: noteRow.modelData[1]; color: noteRow.ink; font.family: s.mono; font.pixelSize: 0.7 * s.u }
+                }
+            }
+        }
     }
 
     // A soft dark haze behind the readout, fading into the wallpaper at its edges, so the
@@ -118,7 +136,7 @@ StyleBase {
                 sub: (s.spot ? "<font color='" + s.pal.accent + "'>" + s.spot.value + " " + s.spot.unit + "</font> · " : "") + Fmt.num(s.sys.gpuPower) + " W · " + Fmt.temp(s.sys.gpuTemp) + " · " + Fmt.bytes(s.sys.vramUsed)
                 history: s.sys.gpuHistory; color: s.pal.gpu
                 history2: s.spot ? s.spot.history : []; color2: s.pal.accent; peak2: 0
-                note: s.spot ? [s.spot.name, s.spot.sub].filter(x => x).join(" · ") : ""
+                notes: s.spot ? [[s.spot.title, s.spot.sub], [s.spot.quant, s.spot.ctx]].filter(n => n[0] || n[1]) : []
             }
             Line {
                 label: "RAM"; value: Fmt.bytes(s.sys.memUsed).split(" ")[0]; unit: Fmt.bytes(s.sys.memUsed).split(" ")[1] || ""

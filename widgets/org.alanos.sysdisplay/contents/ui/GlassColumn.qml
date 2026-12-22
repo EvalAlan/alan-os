@@ -25,14 +25,15 @@ StyleBase {
             RowLayout {
                 Layout.fillWidth: true
                 ColumnLayout {
+                    Layout.fillWidth: true
                     spacing: 0.3 * s.u
                     Text {
                         color: s.pal.text; font.pixelSize: 2.3 * s.u; font.weight: Font.ExtraLight; font.family: s.uiFont
                         text: s.time
                     }
-                    Caption { pal: s.pal; size: 0.6 * s.u; text: [s.sys.hostname, s.sys.osName, "up " + Fmt.duration(s.sys.uptime)].filter(x => x).join(" · ") }
+                    // trails off if it must: at full width it would push every row past the card's padding
+                    Caption { Layout.fillWidth: true; elide: Text.ElideRight; pal: s.pal; size: 0.55 * s.u; text: [s.sys.hostname, s.sys.osName, "up " + Fmt.duration(s.sys.uptime)].filter(x => x).join(" · ") }
                 }
-                Item { Layout.fillWidth: true }
                 // the weather beside the clock (from the tray weather widget's station): it uses the
                 // row's empty right side, so the column keeps room for all five top processes
                 ColumnLayout {
@@ -85,7 +86,10 @@ StyleBase {
                 detail: (s.spot ? "<font color='" + s.pal.accent + "'>" + s.spot.value + " " + s.spot.unit + "</font> · " : "") + Fmt.num(s.sys.gpuPower, 0) + " W · "
                 rightTemp: s.sys.gpuTemp
                 Item {
-                    Layout.fillWidth: true; Layout.preferredHeight: 1.8 * s.u
+                    id: gpuGraph
+                    // a model's second line of details takes a little of the graph, not a top process
+                    readonly property bool modelLine: !!s.spot && (s.spot.quant !== "" || s.spot.ctx !== "")
+                    Layout.fillWidth: true; Layout.preferredHeight: (modelLine ? 1.4 : 1.8) * s.u
                     HistoryGraph { anchors.fill: parent; gridLines: 1; gridColor: s.pal.track; values: s.sys.gpuHistory; color: s.pal.gpu }
                     // the game's frame rate (or the model's speed), on its own scale
                     HistoryGraph { anchors.fill: parent; visible: !!s.spot; values: s.spot ? s.spot.history : []; maxValue: 0; filled: false; color: s.pal.accent }
@@ -98,8 +102,26 @@ StyleBase {
                     Item { Layout.fillWidth: true }
                     Value { pal: s.pal; family: s.mono; size: 0.68 * s.u; color: Fmt.tempColor(s.sys.gpuJunction, s.pal.subtext, s.pal.warn, s.pal.hot); text: "jct " + Fmt.temp(s.sys.gpuJunction) }
                 }
-                // what the rate belongs to: the game, or the model and how it's doing
-                Value { visible: !!s.spot; Layout.fillWidth: true; elide: Text.ElideRight; pal: s.pal; family: s.mono; size: 0.68 * s.u; color: s.pal.accent; text: s.spot ? [s.spot.name, s.spot.sub].filter(x => x).join(" · ") : "" }
+                // what the rate belongs to: the game, or the model and how it's doing, then the
+                // model's quantization and context (one line can't hold them all)
+                ColumnLayout {
+                    visible: !!s.spot
+                    Layout.fillWidth: true
+                    spacing: 0
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 0.6 * s.u
+                        Value { Layout.fillWidth: true; elide: Text.ElideRight; pal: s.pal; family: s.mono; size: 0.68 * s.u; color: s.pal.accent; text: s.spot ? s.spot.title : "" }
+                        Value { pal: s.pal; family: s.mono; size: 0.68 * s.u; color: s.pal.accent; text: s.spot ? s.spot.sub : "" }
+                    }
+                    RowLayout {
+                        visible: gpuGraph.modelLine
+                        Layout.fillWidth: true
+                        spacing: 0.6 * s.u
+                        Value { Layout.fillWidth: true; elide: Text.ElideRight; pal: s.pal; family: s.mono; size: 0.68 * s.u; color: s.pal.subtext; text: s.spot ? s.spot.quant : "" }
+                        Value { pal: s.pal; family: s.mono; size: 0.68 * s.u; color: s.pal.subtext; text: s.spot ? s.spot.ctx : "" }
+                    }
+                }
             }
 
             // memory

@@ -78,21 +78,24 @@ function context(used, size) {
 }
 
 // What sits beside the GPU's numbers: a game's frame rate, or else the local model's speed; null
-// when neither runs. { value, unit, sub, name, history, note }, value and note already formatted.
+// when neither runs. { value, unit, sub, title, quant, ctx, history, note }, value and note already
+// formatted; title is the game or model, quant and ctx a model's details ("" for a game).
 function spotlight(sys) {
     const fmt = Fmt;
     if (!sys) return null;
     if (sys.gaming) return {
         value: fmt.num(sys.gameFps), unit: "fps", sub: fmt.num(sys.gameFrametime, 1) + " ms",
-        name: sys.gameName, history: sys.fpsHistory || [], note: "low " + fmt.num(fmt.lowest(sys.fpsHistory))
+        title: sys.gameName, quant: "", ctx: "", history: sys.fpsHistory || [], note: "low " + fmt.num(fmt.lowest(sys.fpsHistory))
     };
     if (!sys.aiRunning) return null;
     const h = sys.aiHistory || [], peak = h.length ? Math.max.apply(null, h) : NaN;
     const sub = { loading: "loading", reading: "reading prompt", generating: "writing",
                   idle: fmt.known(sys.aiSpeed) ? "idle · last run" : "idle" }[sys.aiState] || "";
+    const title = shortName(sys.aiModel), quant = sys.aiQuant || "", used = context(sys.aiContext, sys.aiContextSize);
+    const ctx = used && "ctx " + used;
     return {
         value: fmt.num(sys.aiSpeed), unit: "tok/s", sub: sub,
-        name: [shortName(sys.aiModel), sys.aiQuant, context(sys.aiContext, sys.aiContextSize) && "ctx " + context(sys.aiContext, sys.aiContextSize)].filter(x => x).join(" · "),
+        title: title, quant: quant, ctx: ctx,
         history: h, note: "peak " + fmt.num(peak > 0 ? peak : NaN)
     };
 }
