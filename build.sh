@@ -57,6 +57,10 @@ PY
     python3 -I src/terminals.py build/terminals "$name" "$id"
     base=WhiteSur-dark; [[ $VARIANT == light ]] && base=WhiteSur-light
     python3 -I src/icons.py "build/icons/$id" "$name" "$base"
+    # the distro logo as start-here/distributor-logo, inside the built theme: without it WhiteSur's
+    # Apple logo shows (Crystal Dock's Applications button) until install.sh's logo step runs
+    python3 -I setup/logo.py --icons build/icons ||
+      echo "Skipping the distro logo in the icon theme; install.sh adds it." >&2
     # lock screen: restyled copy of Plasma's; on any mismatch keep the stock one
     if [[ -n $LOCKSCREEN ]]; then
       python3 -I src/lockscreen.py "$LOCKSCREEN" "build/lockscreen/$id" ||

@@ -65,7 +65,7 @@ To use your own logo, save it as `~/.config/alanos/logo.png` or `logo.svg`, then
 | `setup/crystal-dock/build-patched.sh` | optional: rebuilds Crystal Dock (AUR) with a small patch so its Applications menu opens above the dock instead of covering it |
 | `widgets/org.alanos.awake` | Stay Awake: a coffee cup in the tray. Click it to stop sleep and screen locking (e.g. while an AI agent or a download runs), click again to allow them. Uses Plasma's own sleep block |
 | `src/popups.py` | popups, notifications, volume/brightness OSDs and tooltips in rounded slate glass like the dock (`DIALOG_OPACITY`, `DIALOG_RADIUS`) |
-| `src/icons.py` | Alan-OS icon theme based on Breeze or WhiteSur when installed. WhiteSur folders are recolored slate, Dolphin gets the slate folder instead of WhiteSur's Finder icon, and the WhiteSur cursor is optional |
+| `src/icons.py` | Alan-OS icon theme based on Breeze or WhiteSur when installed. WhiteSur folders are recolored slate, Dolphin gets the slate folder instead of WhiteSur's Finder icon, and the WhiteSur cursor is optional. `build.sh` then adds the distro logo (`setup/logo.py --icons`) so WhiteSur's Apple logo never stands in for it |
 | `src/aurorae.py` | window decoration: title bar in the window colour, soft shadow, red/amber/green buttons on the left |
 | `lookandfeel/*/contents/splash` | startup splash: logo on slate with a thin progress bar |
 | `effects/alanos_dockzoom` | KWin effect: apps grow out of the dock when they open, quick shrink-and-fade on close (replaces Scale) |

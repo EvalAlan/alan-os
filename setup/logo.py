@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Install the distribution logo, with KDE and generic launcher fallbacks."""
+"""Install the distribution logo, with KDE and generic launcher fallbacks.
+
+usage: logo.py                 menu, splash and the installed AlanOS icon themes (install.sh)
+       logo.py --icons DIR     only the icon themes built under DIR (build.sh: build/icons), so a rebuilt
+                               theme already has the logo and WhiteSur's Apple logo never shows through
+"""
 import base64
 import os
 from pathlib import Path
@@ -7,6 +12,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
 HOME = Path.home()
@@ -125,7 +131,7 @@ def monochrome(png, colour):
     return embedded_png(magick(*args))
 
 
-def install(src):
+def install(src, icon_root=None):
     plasma = DATA / "plasma"
     menu = plasma / "plasmoids/org.alanos.menu/contents/images"
 
@@ -145,12 +151,13 @@ def install(src):
     )
 
     for theme, package, filename, svg in choices:
-        splash = plasma / "look-and-feel" / package / "contents/splash/images"
-        for target in (menu / filename, splash / filename):
-            if target.parent.is_dir():
-                target.write_text(svg)
+        if icon_root is None:
+            splash = plasma / "look-and-feel" / package / "contents/splash/images"
+            for target in (menu / filename, splash / filename):
+                if target.parent.is_dir():
+                    target.write_text(svg)
 
-        icons = DATA / "icons" / theme / "places/scalable"
+        icons = (icon_root or DATA / "icons") / theme / "places/scalable"
         if icons.is_dir():
             for name in ICON_NAMES:
                 for ext in ("png", "svg"):
@@ -162,16 +169,21 @@ def install(src):
 
 
 def main():
+    icon_root = None
+    if sys.argv[1:2] == ["--icons"] and len(sys.argv) == 3:
+        icon_root = Path(sys.argv[2])
+    elif sys.argv[1:]:
+        raise SystemExit(__doc__)
     if not IMAGE_MAGICK:
         raise SystemExit("Alan-OS branding needs ImageMagick (magick or convert).")
     src, name = source()
     try:
-        install(src)
+        install(src, icon_root)
     except (OSError, subprocess.CalledProcessError) as error:
         if src == LAUNCHER:
             raise
         print(f"Could not render the {name} logo ({error}). Using the generic launcher.")
-        install(LAUNCHER)
+        install(LAUNCHER, icon_root)
         name = "generic launcher"
     print(f"Logo: {name}.")
 
