@@ -60,6 +60,17 @@ QtObject {
     property real gameFps: 118
     property real gameFrametime: 8.5
     property var fpsHistory: gaming ? hist(118, 5, 90, 3).map((v, i) => Math.min(144, i > 55 && i < 62 ? v - 38 + Math.abs(i - 58) * 8 : v)) : []
+    property bool ai: false             // a local model is up
+    property string aiModel: ai ? "gpt-oss-20b" : ""
+    readonly property bool aiRunning: aiModel !== ""
+    property string aiState: "generating"
+    property string aiQuant: "MXFP4 MoE"
+    property real aiRate: 97
+    property real aiLastRate: 95
+    readonly property real aiSpeed: aiState === "generating" && isFinite(aiRate) ? aiRate : aiLastRate
+    property real aiContext: 673
+    property real aiContextSize: 65536
+    property var aiHistory: ai ? hist(0, 0, 50).concat(hist(96, 3, 25, 2), hist(0, 0, 5), hist(95, 2, 10, 4)) : []
     property var addresses: [{ name: "enp10s0", address: "192.168.1.20" }, { name: "tailscale0", address: "100.64.0.7" }]
     property string hostname: "venus"
     property string osName: "CachyOS"
