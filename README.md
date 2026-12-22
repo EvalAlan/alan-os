@@ -198,6 +198,11 @@ While a game (a Steam game, windowed or not, or any full-screen window) is drawi
 nothing to set up in the game. KWin counts the frames that reach the screen, so the number tops
 out at the monitor's refresh rate.
 
+With no game running, the same spot shows a local AI model served by llama.cpp's `llama-server`
+(alone or as a router of models, on port 8080 or 8081): its speed in tokens per second while it
+writes (or its last run's speed while idle), what it's doing, and its name, quantization and
+context in use. A model that is asleep or unloaded isn't shown.
+
 | Glass column | Instrument panel | Floating type |
 |---|---|---|
 | ![Glass column](docs/superpowers/notes/sysdisplay/col.jpg) | ![Instrument panel](docs/superpowers/notes/sysdisplay/panel.jpg) | ![Floating type](docs/superpowers/notes/sysdisplay/float.jpg) |

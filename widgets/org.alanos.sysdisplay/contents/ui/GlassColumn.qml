@@ -80,14 +80,15 @@ StyleBase {
             // GPU
             Section {
                 title: "GPU"; pal: s.pal; u: s.u; mono: s.mono
-                // while a game is drawing, its frame rate leads (in the colour of its line below)
-                detail: (s.sys.gaming ? "<font color='" + s.pal.accent + "'>" + Fmt.num(s.sys.gameFps) + " fps</font> · " : "") + Fmt.num(s.sys.gpuPower, 0) + " W · "
+                // while a game is drawing, its frame rate leads (in the colour of its line below);
+                // with no game, a local AI model's speed
+                detail: (s.spot ? "<font color='" + s.pal.accent + "'>" + s.spot.value + " " + s.spot.unit + "</font> · " : "") + Fmt.num(s.sys.gpuPower, 0) + " W · "
                 rightTemp: s.sys.gpuTemp
                 Item {
                     Layout.fillWidth: true; Layout.preferredHeight: 1.8 * s.u
                     HistoryGraph { anchors.fill: parent; gridLines: 1; gridColor: s.pal.track; values: s.sys.gpuHistory; color: s.pal.gpu }
-                    // the game's frame rate, on its own scale
-                    HistoryGraph { anchors.fill: parent; visible: s.sys.gaming; values: s.sys.fpsHistory; maxValue: 0; filled: false; color: s.pal.accent }
+                    // the game's frame rate (or the model's speed), on its own scale
+                    HistoryGraph { anchors.fill: parent; visible: !!s.spot; values: s.spot ? s.spot.history : []; maxValue: 0; filled: false; color: s.pal.accent }
                 }
                 RowLayout {
                     Layout.fillWidth: true
@@ -97,6 +98,8 @@ StyleBase {
                     Item { Layout.fillWidth: true }
                     Value { pal: s.pal; family: s.mono; size: 0.68 * s.u; color: Fmt.tempColor(s.sys.gpuJunction, s.pal.subtext, s.pal.warn, s.pal.hot); text: "jct " + Fmt.temp(s.sys.gpuJunction) }
                 }
+                // what the rate belongs to: the game, or the model and how it's doing
+                Value { visible: !!s.spot; Layout.fillWidth: true; elide: Text.ElideRight; pal: s.pal; family: s.mono; size: 0.68 * s.u; color: s.pal.accent; text: s.spot ? [s.spot.name, s.spot.sub].filter(x => x).join(" · ") : "" }
             }
 
             // memory

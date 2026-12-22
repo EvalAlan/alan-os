@@ -6,6 +6,7 @@ import org.kde.plasma.plasma5support as P5Support
 import "Temps.js" as Temps
 import "Game.js" as Game
 import "Weather.js" as Weather
+import "Ai.js" as Ai
 
 // Every number the system display shows, shared by all three styles so switching style keeps
 // the history. Unknown values are NaN (shown as "—").
@@ -98,6 +99,18 @@ Item {
     property real gameFrametime: NaN    // ms, from the frame rate
     property var fpsHistory: []         // this game only
 
+    // ---- a local AI model served by llama.cpp (Ai.js) ----
+    property string aiModel: ""         // "" when no model is up
+    readonly property bool aiRunning: aiModel !== ""
+    property string aiState: ""         // loading, reading (the prompt), generating, idle
+    property string aiQuant: ""         // "MXFP4 MoE"
+    property real aiRate: NaN           // tokens per second right now
+    property real aiLastRate: NaN       // the latest run's average
+    readonly property real aiSpeed: aiState === "generating" && isFinite(aiRate) ? aiRate : aiLastRate
+    property real aiContext: NaN        // tokens in use
+    property real aiContextSize: NaN
+    property var aiHistory: []          // tokens per second, this model only; 0 while idle
+
     property var addresses: []  // [{ name, address }]: the default route's interface first, then VPNs
 
     // ---- system ----
@@ -156,6 +169,7 @@ Item {
             data.gpuTempHistory = data.push(data.gpuTempHistory, data.gpuJunction);
             data.ssdTempHistory = data.push(data.ssdTempHistory, data.ssdTemp);
             data.fpsHistory = data.gaming ? data.pushReading(data.fpsHistory, data.gameFps) : [];
+            data.aiHistory = data.aiRunning && data.aiState !== "loading" ? data.pushReading(data.aiHistory, data.aiRate) : [];
         }
     }
 
@@ -190,6 +204,79 @@ Item {
         onTriggered: { exec.connectSource(data.diskCmd); exec.connectSource(data.netCmd) }
     }
     Component.onCompleted: exec.connectSource(threadsCmd)
+
+    // ---- the local AI model: llama-server's /models every 5 s, then the model's /slots every
+    // second while one is up (each a quick local HTTP request) ----
+    property string aiServer: ""        // the server that answered ("" while looking)
+    property var aiPick: null           // Ai.model's answer
+    property var aiSpeedTrack: null     // Ai.step's state
+    property int aiTick: 0
+    function getJson(url, done) {
+        const x = new XMLHttpRequest();
+        x.onreadystatechange = () => {
+            if (x.readyState !== XMLHttpRequest.DONE) return;
+            let j = null;
+            if (x.status === 200) { try { j = JSON.parse(x.responseText); } catch (e) {} }
+            done(j);
+        };
+        x.open("GET", url);
+        x.timeout = 900;
+        x.send();
+    }
+    function setAiModel(pick, base) {
+        if (!pick || !pick.name) {
+            aiPick = null; aiModel = ""; aiState = ""; aiQuant = ""; aiRate = NaN; aiLastRate = NaN;
+            aiContext = NaN; aiContextSize = NaN; aiHistory = []; aiSpeedTrack = null;
+            return;
+        }
+        const url = pick.port ? "http://127.0.0.1:" + pick.port : base;
+        if (pick.name !== aiModel) { aiHistory = []; aiSpeedTrack = null; aiLastRate = NaN; aiQuant = ""; }
+        aiPick = { name: pick.name, url: url, state: pick.state };
+        aiModel = pick.name;
+        if (pick.state === "loading") { aiState = "loading"; aiRate = NaN; }
+    }
+    function readAiSlots() {
+        const pick = aiPick;
+        if (!pick || pick.state !== "loaded") return;
+        getJson(pick.url + "/slots", j => {
+            if (!aiPick || aiPick.name !== pick.name || !Array.isArray(j)) return;
+            const r = Ai.slots(j);
+            aiSpeedTrack = Ai.step(aiSpeedTrack, r, Date.now() / 1000);
+            aiState = r.state;
+            aiRate = aiSpeedTrack.rate;
+            aiLastRate = aiSpeedTrack.last;
+            aiContextSize = r.contextSize;
+            if (isFinite(r.context)) aiContext = r.context;
+        });
+    }
+    function findAiModel() {
+        const tryServer = (i) => {
+            const base = aiServer || Ai.SERVERS[i];
+            if (!base) { setAiModel(null); return; }
+            getJson(base + "/models", j => {
+                if (j && Array.isArray(j.data)) {
+                    aiServer = base;
+                    const pick = Ai.model(j);
+                    if (!pick || pick.state !== "loaded") { setAiModel(pick, base); return; }
+                    // a loaded model may be asleep (its memory freed): show it only while awake
+                    getJson((pick.port ? "http://127.0.0.1:" + pick.port : base) + "/props", p => {
+                        const info = Ai.props(p);
+                        setAiModel(info.sleeping ? null : pick, base);
+                        if (!info.sleeping) aiQuant = info.quant;
+                    });
+                } else if (aiServer) { aiServer = ""; setAiModel(null); }
+                else tryServer(i + 1);
+            });
+        };
+        tryServer(0);
+    }
+    Timer {
+        interval: 1000; running: true; repeat: true; triggeredOnStart: true
+        onTriggered: {
+            if (data.aiTick++ % 5 === 0) data.findAiModel();
+            else data.readAiSlots();
+        }
+    }
 
     // ---- weather, from the same station as the tray weather widget ----
     property string weatherSource: ""   // "provider|weather|place"; "" without a tray weather station

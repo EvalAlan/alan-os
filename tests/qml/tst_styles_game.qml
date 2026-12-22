@@ -54,6 +54,25 @@ Item {
         data.gaming = false;
         all = texts(s).join(" ");
         ok(label + " no fps without a game", !/fps/i.test(all));
+        // a local AI model: its speed and name where a game's frame rate goes
+        data.ai = true; data.aiState = "generating";
+        all = texts(s).join(" ");
+        const gpuAi = file === "InstrumentPanel.qml" ? all : texts(gpuBlock(s)).join(" ") + " " + all;
+        ok(label + " shows the model's speed", /97\s*tok\/s/.test(gpuAi), all.slice(0, 200));
+        ok(label + " names the model", /gpt-oss-20b/.test(all), all.slice(0, 300));
+        if (file !== "InstrumentPanel.qml") {
+            const gpu = texts(gpuBlock(s)).join(" ");
+            ok(label + " speed is in the GPU block", /97\s*tok\/s/.test(gpu), gpu);
+        }
+        data.aiState = "idle";
+        all = texts(s).join(" ");
+        ok(label + " idle model shows its last run", /95\s*tok\/s/.test(all) && !/NaN|undefined/.test(all), all.slice(0, 200));
+        data.gaming = true;
+        all = texts(s).join(" ");
+        ok(label + " a game comes first", /fps/.test(all) && !/tok\/s/.test(all), all.slice(0, 200));
+        data.gaming = false; data.ai = false;
+        all = texts(s).join(" ");
+        ok(label + " nothing without a model", !/tok\/s|gpt-oss/.test(all));
         // weather, from the tray widget's station; hidden when there is none
         const wx = data.weather;
         ok(label + " shows the weather in °F", /32\s*°F/.test(all), all.slice(0, 200));
