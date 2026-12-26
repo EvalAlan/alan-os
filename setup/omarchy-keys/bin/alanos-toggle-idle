@@ -1,6 +1,6 @@
 #!/bin/bash
-# Keep the PC awake until toggled off (Super+Ctrl+I). Uses Plasma's own inhibition, so the
-# Stay Awake cup in the top bar fills while it's on.
+# Keep the PC awake until toggled off (Super+Ctrl+I). Uses Plasma's own inhibition, so
+# the Power popup in the tray lists it while it's on.
 pidf="${XDG_RUNTIME_DIR:-/tmp}/alanos-idle.pid"
 if [[ -f $pidf ]] && kill -0 "$(cat "$pidf")" 2>/dev/null; then
   kill -- "-$(cat "$pidf")" 2>/dev/null || kill "$(cat "$pidf")"; rm -f "$pidf"

@@ -52,6 +52,7 @@ for l in lookandfeel/*/; do rm -rf "$D/plasma/look-and-feel/$(basename "$l")"; c
 for w in widgets/*/; do
   n=$(basename "$w"); rm -rf "$D/plasma/plasmoids/$n"; cp -r "$w" "$D/plasma/plasmoids/$n"
 done
+rm -rf "$D/plasma/plasmoids/org.alanos.awake"   # the Stay Awake cup was dropped: Power in the tray blocks sleep too
 cp build/sysdisplay/SysPalette.qml "$D/plasma/plasmoids/org.alanos.sysdisplay/contents/ui/SysPalette.qml"
 # the System Display's frame rate: KWin counts a full-screen window's frames and reports them to
 # a small helper that D-Bus starts on the first report

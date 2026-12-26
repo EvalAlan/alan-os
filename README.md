@@ -42,7 +42,7 @@ Edit `palette.env` (dark) or `palette-light.env` (light): bar colour, accent, do
 The Control Centre (Flex Hub) dark-mode switch flips between Alan-OS and Alan-OS Light.
 `TOP_BAR_OPACITY` sets how much each screen's wallpaper tints its menu bar (lower = more colour). Then run `./install.sh` (or `./install.sh --light`). Both variants also appear as Global Themes, and Plasma's light/dark switching is pointed at them.
 
-The default tray keeps Power visible and shows Stay Awake while sleep is blocked. Clipboard, media,
+The default tray keeps Power visible; its popup can also block sleep and screen locking. Clipboard, media,
 volume, Bluetooth, brightness and display controls are available from the tray's expand arrow.
 The Alan-OS logo menu shows **Next Wallpaper** when `wallpaper-span` is available, and
 **Pause Rotation** / **Resume Rotation** when the optional `wallpaper-span.timer` is installed.
@@ -63,7 +63,6 @@ To use your own logo, save it as `~/.config/alanos/logo.png` or `logo.svg`, then
 | Power in the tray | always shown, so the power profile (Power Saver / Balanced / Performance) is one click away |
 | `setup/crystal-dock/alanos-dock.service` | restarts Crystal Dock if it quits. A KWin script refreshes the dock's screen assignment when monitors disconnect or return |
 | `setup/crystal-dock/build-patched.sh` | optional: rebuilds Crystal Dock (AUR) with a small patch so its Applications menu opens above the dock instead of covering it |
-| `widgets/org.alanos.awake` | Stay Awake: a coffee cup in the tray. Click it to stop sleep and screen locking (e.g. while an AI agent or a download runs), click again to allow them. Uses Plasma's own sleep block |
 | `src/popups.py` | popups, notifications, volume/brightness OSDs and tooltips in rounded slate glass like the dock (`DIALOG_OPACITY`, `DIALOG_RADIUS`) |
 | `src/icons.py` | Alan-OS icon theme based on Breeze or WhiteSur when installed. WhiteSur folders are recolored slate, Dolphin gets the slate folder instead of WhiteSur's Finder icon, and the WhiteSur cursor is optional. `build.sh` then adds the distro logo (`setup/logo.py --icons`) so WhiteSur's Apple logo never stands in for it |
 | `src/aurorae.py` | window decoration: title bar in the window colour, soft shadow, red/amber/green buttons on the left |
