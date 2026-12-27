@@ -8,7 +8,7 @@ Alan wants the current weather on the System Display, for a glance before headin
 
 ## Approaches considered
 
-- **Plasma's weather engine with the tray weather widget's station (chosen).** No new service, no key, and the same location and provider as the tray (North Tonawanda, BBC). Changing the tray changes the display.
+- **Plasma's weather engine with the tray weather widget's station (chosen).** No new service, no key, and the same location and provider as the tray (Springfield, BBC). Changing the tray changes the display.
 - A direct web API (such as Open-Meteo). This would need its own location setting and network code. Rejected.
 - Its own location setting in Configure. Rejected: it duplicates the tray widget and breaks the "style is the only setting" rule.
 

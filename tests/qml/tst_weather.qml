@@ -2,12 +2,12 @@ import QtQuick
 import "../../widgets/org.alanos.sysdisplay/contents/ui/Weather.js" as Weather
 
 // Parsing Plasma's weather engine data into what the display shows. Sample captured on Venus
-// (BBC, North Tonawanda) on 2026-12-20. Run via tests/test_sysdisplay_qml.sh
+// (BBC, Springfield) on 2026-12-20. Run via tests/test_sysdisplay_qml.sh
 Item {
     function eq(name, got, want) { console.warn((JSON.stringify(got) === JSON.stringify(want) ? "PASS " : "FAIL ") + name + ": got " + JSON.stringify(got) + " want " + JSON.stringify(want)); }
     readonly property var sample: ({
         "Condition Icon": "weather-none-available",
-        "Place": "North Tonawanda, United States, US",
+        "Place": "Springfield, United States, US",
         "Temperature": 0, "Temperature Unit": 6001,
         "Wind Direction": "SSW", "Wind Speed": 13, "Wind Speed Unit": 9002,
         "Total Weather Days": 7,
@@ -32,19 +32,19 @@ Item {
         eq("fahrenheit kept", f.temp, -4);
         eq("km/h to mph", f.wind, "12 mph SSW");
         eq("current conditions win when present", Weather.parse(Object.assign({}, sample, { "Current Conditions": "Light Snow", "Condition Icon": "weather-snow" })).condition, "light snow");
-        eq("town name only", w.place, "North Tonawanda");
+        eq("town name only", w.place, "Springfield");
         const noPlace = Object.assign({}, sample); delete noPlace["Place"];
         eq("no place", Weather.parse(noPlace).place, "");
         eq("placeholder tonight high falls back to tomorrow", Weather.parse(Object.assign({}, sample, { "Short Forecast Day 0": "Tonight|weather-overcast|thick cloud|N/U|0|27" })).high, 43);
         eq("no data", Weather.parse({}), null);
         eq("unknown temperature", isNaN(Weather.parse(Object.assign({}, sample, { "Temperature": "N/A" })).temp), true);
-        const rc = "[Containments][106][Applets][166][Configuration][WeatherStation]\nplaceDisplayName=North Tonawanda, United States, US\nplaceInfo=North Tonawanda, United States, US|5129245\nprovider=bbcukmet\n\n[Other]\nx=1\n";
-        eq("station from the tray widget", Weather.sourceFrom(rc), "bbcukmet|weather|North Tonawanda, United States, US|5129245");
+        const rc = "[Containments][106][Applets][166][Configuration][WeatherStation]\nplaceDisplayName=Springfield, United States, US\nplaceInfo=Springfield, United States, US|1234567\nprovider=bbcukmet\n\n[Other]\nx=1\n";
+        eq("station from the tray widget", Weather.sourceFrom(rc), "bbcukmet|weather|Springfield, United States, US|1234567");
         eq("every day kept for the card", w.outlook.length, 5);
-        eq("feed for a BBC station", Weather.forecastUrl("bbcukmet|weather|North Tonawanda, United States, US|5129245"), "https://weather-broker-cdn.api.bbci.co.uk/en/forecast/aggregated/5129245");
-        eq("no feed for other providers", Weather.forecastUrl("noaa|weather|Buffalo, NY"), "");
+        eq("feed for a BBC station", Weather.forecastUrl("bbcukmet|weather|Springfield, United States, US|1234567"), "https://weather-broker-cdn.api.bbci.co.uk/en/forecast/aggregated/1234567");
+        eq("no feed for other providers", Weather.forecastUrl("noaa|weather|Springfield, IL"), "");
         eq("no feed without a place", [Weather.forecastUrl(""), Weather.forecastUrl("bbcukmet|weather|Somewhere"), Weather.forecastUrl("bbcukmet|weather|x|../y")], ["", "", ""]);
-        // shaped like the feed at 1:30 AM in North Tonawanda (UTC-5), 2026-12-27
+        // shaped like the feed at 1:30 AM in Springfield (UTC-5), 2026-12-27
         const rep = (d, h, t, type, rain) => ({ localDate: d, timeslot: h, temperatureF: t, weatherType: type, weatherTypeText: "x", precipitationProbabilityInPercent: rain });
         const day = (d, hi, lo, type, rain, reports) => ({ summary: { report: { localDate: d, maxTempF: hi, minTempF: lo, weatherType: type, weatherTypeText: "Light Cloud", precipitationProbabilityInPercent: rain } }, detailed: { reports: reports } });
         const feed = { isNight: true, lastUpdated: "2026-12-27T01:26:53.804-05:00", forecasts: [

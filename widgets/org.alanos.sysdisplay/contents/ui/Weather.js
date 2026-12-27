@@ -45,7 +45,7 @@ function parse(data) {
     const withHigh = days.slice(0, 2).find(d => isFinite(toF(d.high, unit)));
     const speed = toMph(data["Wind Speed"], Number(data["Wind Speed Unit"]));
     return {
-        // the town alone: "North Tonawanda, United States, US" → "North Tonawanda"
+        // the town alone: "Springfield, United States, US" → "Springfield"
         place: String(data["Place"] || "").split(",")[0].trim(),
         temp: toF(data["Temperature"], unit),
         condition: (current || (today ? today.summary : "")).toLowerCase(),

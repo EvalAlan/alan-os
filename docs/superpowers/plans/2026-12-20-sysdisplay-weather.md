@@ -38,7 +38,7 @@
   - `days.map(d => d.day)` is `["Sun","Mon","Tue"]`, and `days[2].high === 46`
   - Fahrenheit input (unit 6002, Temperature=-4) gives `temp === -4`; km/h input (9001, 20) gives "12 mph"
   - `parse({})` is `null`
-  - `sourceFrom` returns `"bbcukmet|weather|North Tonawanda, United States, US|5129245"` from a two-line `[WeatherStation]` sample, and `""` from text without one
+  - `sourceFrom` returns `"bbcukmet|weather|Springfield, United States, US|1234567"` from a two-line `[WeatherStation]` sample, and `""` from text without one
 - [ ] **Step 2: Run** `bash tests/test_sysdisplay_qml.sh`. Expected: tst_weather fails (file missing).
 - [ ] **Step 3: Implement** `Weather.js` (`.pragma library`).
 - [ ] **Step 4: Run.** Expected: all pass.
