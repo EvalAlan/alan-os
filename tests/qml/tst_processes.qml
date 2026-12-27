@@ -19,6 +19,7 @@ QtObject {
         eq("shared memory counted once", got[0], { name: "brave", count: 3, cpu: 1.5, memory: 410 });
         eq("one process keeps its own size", got[1].memory, 90);
         eq("unknown memory", isNaN(got[4].memory), true);
+        eq("by memory", Processes.group(rows, 3, true).map(a => a.name), ["idle-big", "brave", "kwin"]);
         eq("limit", Processes.group(rows, 2).length, 2);
         eq("names like object members", Processes.group([{ name: "constructor", cpu: 1, memory: 1, own: 1 }], 5)[0].count, 1);
         Qt.quit();

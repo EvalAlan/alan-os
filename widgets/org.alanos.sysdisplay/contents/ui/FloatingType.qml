@@ -12,7 +12,10 @@ StyleBase {
     readonly property color inkSoft: "#e2e8f0"
     cardX: content.x - weatherCard.width - 3 * u       // the forecast opens beside the readout
     cardY: content.y
-    weatherCard.bare: true
+    cardsBeside: true
+    bare: true
+    storageX: cardX
+    storageY: content.y + content.height - storageCard.height
 
     component Line: ColumnLayout {
         id: line
@@ -113,7 +116,7 @@ StyleBase {
             // the weather (from the tray weather widget's station), in the date's thin type
             RowLayout {
                 objectName: "weather"
-                WeatherClick { style: s }
+                Clickable { onTapped: s.weatherOpen = !s.weatherOpen }
                 visible: s.hasWeather
                 Layout.alignment: Qt.AlignRight
                 Layout.topMargin: 0.3 * s.u
@@ -130,11 +133,15 @@ StyleBase {
                 text: [s.sys.hostname, s.sys.osName, "up " + Fmt.duration(s.sys.uptime)].filter(x => x).join(" · ")
             }
             Line {
+                id: cpuLine
+                Clickable { onTapped: s.openDetail("cpu", cpuLine) }
                 label: "CPU"; value: Fmt.num(s.sys.cpuUsage); unit: "%"
                 sub: Fmt.num(s.sys.cpuFreqGHz, 1) + " GHz · " + Fmt.temp(s.sys.cpuTemp)
                 history: s.sys.cpuHistory; color: s.pal.accent
             }
             Line {
+                id: gpuLine
+                Clickable { onTapped: s.openDetail("gpu", gpuLine) }
                 label: "GPU"; value: Fmt.num(s.sys.gpuUsage); unit: "%"
                 // while a game is drawing, its frame rate leads and its line joins the graph;
                 // with no game, a local AI model's speed
@@ -144,12 +151,15 @@ StyleBase {
                 notes: s.spot ? [[s.spot.title, s.spot.sub], [s.spot.quant, s.spot.ctx]].filter(n => n[0] || n[1]) : []
             }
             Line {
+                id: memoryLine
+                Clickable { onTapped: s.openDetail("memory", memoryLine) }
                 label: "RAM"; value: Fmt.bytes(s.sys.memUsed).split(" ")[0]; unit: Fmt.bytes(s.sys.memUsed).split(" ")[1] || ""
                 sub: "of " + Fmt.bytes(s.sys.memTotal) + " · swap " + Fmt.bytes(s.sys.swapUsed)
                 history: s.sys.memHistory; color: s.pal.ram
             }
             Line {
                 id: net
+                Clickable { onTapped: s.openDetail("network", net) }
                 label: "NET"; value: Fmt.rateParts(s.sys.netDown).value; unit: Fmt.rateParts(s.sys.netDown).unit
                 // the arrows are the legend for the two lines below
                 sub: "<font color='" + s.pal.accent + "'>↓</font> down · <font color='" + s.pal.warn + "'>↑</font> " + Fmt.rate(s.sys.netUp)
@@ -160,6 +170,8 @@ StyleBase {
                 model: s.sys.disks
                 delegate: RowLayout {
                     required property var modelData
+                    objectName: "drive"
+                    Clickable { onTapped: s.openStorage(modelData.mount) }
                     Layout.fillWidth: true
                     Layout.bottomMargin: 0.4 * s.u
                     spacing: 0

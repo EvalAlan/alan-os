@@ -9,10 +9,10 @@ function appName(name) {
 
 // rows: [{ name, cpu, memory, own }], one per process: CPU, resident memory and
 // the part of it no other process shares, in bytes (NaN if unknown).
-// → the busiest apps first, then those holding the most memory: [{ name, count, cpu, memory }].
+// → the busiest apps first, then those holding the most memory (byMemory: only by memory): [{ name, count, cpu, memory }].
 // An app's memory is every process's own part plus the largest shared part, counted once: adding up
 // the resident sizes would count a browser's shared libraries dozens of times.
-function group(rows, limit) {
+function group(rows, limit, byMemory) {
     const apps = {};
     rows.forEach(r => {
         const name = appName(r.name);
@@ -28,7 +28,7 @@ function group(rows, limit) {
     });
     const size = a => a.known ? a.own + a.shared : -1;
     return Object.keys(apps).map(k => apps[k])
-        .sort((a, b) => b.cpu - a.cpu || size(b) - size(a))
+        .sort((a, b) => byMemory ? size(b) - size(a) || b.cpu - a.cpu : b.cpu - a.cpu || size(b) - size(a))
         .slice(0, limit)
         .map(a => ({ name: a.name, count: a.count, cpu: a.cpu, memory: a.known ? a.own + a.shared : NaN }));
 }

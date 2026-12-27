@@ -107,7 +107,7 @@ run rm -rf "$D/plasma/desktoptheme/AlanOS" "$D/plasma/desktoptheme/AlanOSLight" 
   "$D/aurorae/themes/AlanOS" "$D/aurorae/themes/AlanOSLight" "$D/kwin/effects/alanos_dockzoom" "$D/icons/AlanOS" "$D/icons/AlanOSLight" \
   "$D/kwin/scripts/alanos_workspace" "$D/kwin/scripts/alanos_dockrecovery" "$D/alanos" \
   "$D/kwin/scripts/alanos_framerate" "$D/dbus-1/services/org.alanos.FrameRate.service" \
-  "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/alanos-framerate" \
+  "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/alanos-framerate" "${XDG_CACHE_HOME:-$HOME/.cache}/alanos/diskuse" \
   ~/.local/bin/alanos-keys ~/.local/bin/alanos-toggle-bar ~/.local/bin/alanos-toggle-idle \
   "$ALANOS_CONFIG/systemd/user/plasma-krunner.service.d/alanos-size.conf" \
   "$ALANOS_CONFIG/plasma-workspace/env/appmenu-gtk.sh"

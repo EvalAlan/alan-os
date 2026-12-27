@@ -8,6 +8,8 @@ import "Game.js" as Game
 import "Weather.js" as Weather
 import "Ai.js" as Ai
 import "Processes.js" as Processes
+import "DiskUse.js" as DiskUse
+import "LongHistory.js" as LongHistory
 
 // Every number the system display shows, shared by all three styles so switching style keeps
 // the history. Unknown values are NaN (shown as "—").
@@ -127,7 +129,7 @@ Item {
     readonly property real uptime: val(uptimeS)
 
     // ---- disks: mounted filesystems from df, every 30 s ----
-    property var disks: []      // [{ name, used, total, percent, disk ("nvme0n1", "sda"; "" if unknown) }]
+    property var disks: []      // [{ name, mount, used, total, percent, disk ("nvme0n1", "sda"; "" if unknown) }]
     // a mounted disk's temperature reading from temps, or null
     function diskTemp(disk) { return disk ? temps.find(t => t.disk === disk) || null : null; }
     // the drives behind the mounts, each once; a string so the 30 s df refresh only
@@ -176,9 +178,19 @@ Item {
         return isFinite(v) ? push(list, v) : list;
     }
 
+    // 24 hours for the detail cards, changed in place; longTick counts its points
+    property var longHistory: LongHistory.create()
+    property int longTick: 0
+
     Timer {
         interval: 1000; running: true; repeat: true; triggeredOnStart: true
         onTriggered: {
+            const known = t => t > 0 ? t : NaN;
+            if (LongHistory.feed(data.longHistory, Object.assign(LongHistory.sensors(data.temps), {
+                cpu: data.cpuUsage, cpuTemp: known(data.cpuTemp), gpu: data.gpuUsage, gpuTemp: known(data.gpuJunction), gpuPower: data.gpuPower,
+                memory: data.memPercent, swap: data.swapTotal > 0 ? data.swapUsed / data.swapTotal * 100 : NaN,
+                down: data.netDown, up: data.netUp
+            }), Date.now() / 1000)) data.longTick++;
             const c = [];
             for (let i = 0; i < coreSensors.count; i++) {
                 const s = coreSensors.objectAt(i);
@@ -196,6 +208,47 @@ Item {
             data.fpsHistory = data.gaming ? data.pushReading(data.fpsHistory, data.gameFps) : [];
             data.aiHistory = data.aiRunning && data.aiState !== "loading" ? data.pushReading(data.aiHistory, data.aiRate) : [];
         }
+    }
+
+    // ---- what takes up space on a drive, for the Storage card (../code/diskuse.py) ----
+    // Asked for only when the card shows a drive. The last measurement shows at once; an old one
+    // is measured again in the background at idle priority (minutes for a big hard drive).
+    property var diskUse: ({})          // mount → DiskUse.index result
+    property var measuring: ({})        // mount → true while a measurement runs
+    function shellQuote(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
+    function useCommand(mode, mount) {
+        const script = decodeURIComponent(Qt.resolvedUrl("../code/diskuse.py").toString().replace(/^file:\/\//, ""));
+        return "python3 -I " + shellQuote(script) + " " + mode + " " + shellQuote(mount);
+    }
+    P5Support.DataSource {
+        id: useExec
+        engine: "executable"
+        property var asked: ({})        // command → { mode, mount }
+        function ask(mode, mount) {
+            const cmd = data.useCommand(mode, mount);
+            asked[cmd] = { mode: mode, mount: mount };
+            connectSource(cmd);
+        }
+        onNewData: (source, out) => {
+            disconnectSource(source);
+            const a = asked[source];
+            if (!a) return;
+            delete asked[source];
+            let use = null;
+            try { use = DiskUse.index(JSON.parse(out["stdout"] || "{}")); } catch (e) {}
+            if (use) data.diskUse = Object.assign({}, data.diskUse, { [a.mount]: use });
+            if (a.mode === "scan") data.measuring = Object.assign({}, data.measuring, { [a.mount]: false });
+            else if (DiskUse.stale(use, Date.now() / 1000)) data.measureDisk(a.mount);
+        }
+    }
+    function openDiskUse(mount) {
+        if (diskUse[mount]) { if (DiskUse.stale(diskUse[mount], Date.now() / 1000)) measureDisk(mount); }
+        else if (!measuring[mount]) useExec.ask("show", mount);
+    }
+    function measureDisk(mount) {
+        if (measuring[mount]) return;
+        measuring = Object.assign({}, measuring, { [mount]: true });
+        useExec.ask("scan", mount);
     }
 
     // ---- small reads that ksystemstats doesn't cover ----
@@ -410,7 +463,7 @@ Item {
             if (!(total > 1e9) || seen[total + ":" + used]) return;   // skip tiny mounts and bind mounts of the same disk
             seen[total + ":" + used] = true;
             const name = target === "/" ? "root" : target.split("/").pop();
-            out.push({ name: name, used: used, total: total, percent: used / total * 100, disk: dev ? dev[1] : "" });
+            out.push({ name: name, mount: target, used: used, total: total, percent: used / total * 100, disk: dev ? dev[1] : "" });
         });
         disks = out;
     }
@@ -419,6 +472,7 @@ Item {
     // Watching every process costs about 1% of a core, so it runs in short bursts: on for
     // 3 s (two samples, enough for CPU use), then off; the list refreshes every 10 s.
     property var processes: []  // [{ name, count, cpu (% of the whole CPU), memory (bytes, NaN if unknown) }]
+    property var memoryApps: []         // the same, by memory
     readonly property int processRows: 12       // more than any style has room for; each shows what fits
     Process.ProcessDataModel { id: procModel; enabled: false; enabledAttributes: ["name", "usage", "vmRSS", "vmURSS"] }
     readonly property alias processModel: procSorted
@@ -457,6 +511,7 @@ Item {
                 });
             }
             data.processes = Processes.group(rows, data.processRows);
+            data.memoryApps = Processes.group(rows, data.processRows, true);
             procModel.enabled = false;
         }
     }

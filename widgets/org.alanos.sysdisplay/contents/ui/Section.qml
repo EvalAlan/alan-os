@@ -14,6 +14,9 @@ ColumnLayout {
     property real u: 19.2
     property string mono: ""
     default property alias content: body.data
+    property bool clickable: false
+    signal tapped()
+    Clickable { target: sec; enabled: sec.clickable; onTapped: sec.tapped() }
     Layout.fillWidth: true
     spacing: 0.45 * u
 

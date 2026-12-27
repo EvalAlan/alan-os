@@ -13,8 +13,6 @@ StyleBase {
 
     // bare (Floating panel): the same dashboard without the glass. Light type in both light and
     // dark mode, hairline bars and thin rings on one soft haze, like Floating type.
-    property bool bare: false
-    weatherCard.bare: bare
     readonly property var look: bare ? floatLook : pal
     SysPalette { id: floatLook; light: false; text: "#f1f5f9"; subtext: "#a9b7c8"; track: "#33e2e8f0" }
     readonly property color diskColor: bare ? "#e2e8f0" : look.accent
@@ -29,13 +27,16 @@ StyleBase {
     // the forecast opens under the header strip, below the weather
     cardX: header.x + board.x + weatherRow.x - u
     cardY: board.y + header.height + 0.4 * u
+    // the drives open where their tile is, growing up and to the right
+    storageX: board.x + storageTile.x
+    storageY: board.y + storageTile.y + storageTile.height - storageCard.height
 
     component Tile: Glass {
         wallpaper: s.wallpaper
         pal: s.look
         bare: s.bare
         // without glass the forecast would open over other text: everything but the header steps back
-        opacity: s.bare && s.weatherOpen && this !== header ? 0.08 : 1
+        opacity: s.bare && s.cardOpen && this !== header ? 0.08 : 1
         Behavior on opacity { NumberAnimation { duration: Kirigami.Units.longDuration } }
         radius: 1.25 * s.u
         Layout.fillWidth: true
@@ -147,7 +148,7 @@ StyleBase {
                 RowLayout {
                     id: weatherRow
                     objectName: "weather"
-                    WeatherClick { style: s }
+                    Clickable { onTapped: s.weatherOpen = !s.weatherOpen }
                     visible: s.hasWeather
                     Layout.minimumWidth: implicitWidth
                     spacing: 0.8 * s.u
@@ -190,6 +191,8 @@ StyleBase {
 
         // CPU (two rows tall)
         Tile {
+            id: cpuTile
+            Clickable { onTapped: s.openDetail("cpu", cpuTile) }
             Layout.rowSpan: 2
             Layout.preferredWidth: 1.1
             ColumnLayout {
@@ -210,6 +213,8 @@ StyleBase {
         // GPU (two rows tall). While a game is drawing, its frame rate joins the top row and
         // the trend (or, with no game, a local AI model's speed): the ring narrows to make room.
         Tile {
+            id: gpuTile
+            Clickable { onTapped: s.openDetail("gpu", gpuTile) }
             Layout.rowSpan: 2
             ColumnLayout {
                 anchors { fill: parent; margins: 1.1 * s.u }
@@ -262,6 +267,8 @@ StyleBase {
 
         // memory
         Tile {
+            id: memoryTile
+            Clickable { onTapped: s.openDetail("memory", memoryTile) }
             ColumnLayout {
                 anchors { fill: parent; margins: 1.1 * s.u }
                 spacing: 0.4 * s.u
@@ -272,14 +279,16 @@ StyleBase {
                     spacing: 1.2 * s.u
                     Pair { label: "free"; value: Fmt.bytes(s.sys.memAvailable) }
                     Pair { label: "cached"; value: Fmt.bytes(s.sys.memCached) }
-                    Pair { label: "swap"; value: Fmt.bytes(s.sys.swapUsed) + " / " + Fmt.bytes(s.sys.swapTotal) }
                 }
+                Pair { label: "swap"; value: Fmt.bytes(s.sys.swapUsed) + " / " + Fmt.bytes(s.sys.swapTotal) }
                 HistoryGraph { Layout.fillWidth: true; Layout.fillHeight: true; values: s.sys.memHistory; color: s.look.ram; gridLines: 1; gridColor: s.look.track }
             }
         }
 
         // network
         Tile {
+            id: networkTile
+            Clickable { onTapped: s.openDetail("network", networkTile) }
             ColumnLayout {
                 anchors { fill: parent; margins: 1.1 * s.u }
                 spacing: 0.4 * s.u
@@ -319,6 +328,8 @@ StyleBase {
                     model: s.sys.disks
                     delegate: ColumnLayout {
                         required property var modelData
+                        objectName: "drive"
+                        Clickable { onTapped: s.openStorage(modelData.mount) }
                         Layout.fillWidth: true
                         spacing: 0.25 * s.u
                         readonly property var temp: s.sys.diskTemp(modelData.disk)
@@ -351,6 +362,8 @@ StyleBase {
 
         // top processes
         Tile {
+            id: processesTile
+            Clickable { onTapped: s.openDetail("processes", processesTile) }
             ColumnLayout {
                 anchors { fill: parent; margins: 1.1 * s.u }
                 spacing: 0.4 * s.u
@@ -361,6 +374,8 @@ StyleBase {
 
         // temperatures: one cell per part, the motherboard's sensors as bars, then history
         Tile {
+            id: tempsTile
+            Clickable { onTapped: s.openDetail("temps", tempsTile) }
             Layout.columnSpan: 4
             Layout.fillHeight: false
             Layout.preferredHeight: 9 * s.u

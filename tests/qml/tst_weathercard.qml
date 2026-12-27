@@ -35,7 +35,7 @@ Item {
             compare(named(card, "hour").length, 24);
             if (row.tag === "FloatingPanel") {
                 wait(400);
-                const tiles = root.all(s, it => it.captureRect !== undefined && it !== card);
+                const tiles = root.all(s, it => it.captureRect !== undefined && it !== card && it !== s.storageCard && it !== s.detailCard);
                 compare(tiles.filter(t => t.opacity === 1).length, 1, "only the header stays bright behind the forecast");
             }
             for (const h of named(card, "hour")) verify(h.mapToItem(card, 0, h.height).y <= card.height - card.u, "hours inside the card");

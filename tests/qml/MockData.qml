@@ -1,4 +1,6 @@
 import QtQuick
+import "../../widgets/org.alanos.sysdisplay/contents/ui/DiskUse.js" as DiskUse
+import "../../widgets/org.alanos.sysdisplay/contents/ui/LongHistory.js" as LongHistory
 // Fake SystemData for style tests and previews: busy = a game-like load, otherwise an idle desktop.
 QtObject {
     property bool busy: false
@@ -78,10 +80,19 @@ QtObject {
     property string plasmaVersion: "6.8.4"
     property real uptime: 12420
     property var disks: [
-        { name: "root", used: 482e9, total: 996e9, percent: 48.4, disk: "nvme0n1" },
-        { name: "ssd2", used: 390e9, total: 491e9, percent: 79.4, disk: "sda" },
-        { name: "data", used: 5.2e12, total: 9.9e12, percent: 52.5, disk: "sdb" }]
+        { name: "root", mount: "/", used: 482e9, total: 996e9, percent: 48.4, disk: "nvme0n1" },
+        { name: "ssd2", mount: "/mnt/ssd2", used: 390e9, total: 491e9, percent: 79.4, disk: "sda" },
+        { name: "data", mount: "/mnt/data", used: 5.2e12, total: 9.9e12, percent: 52.5, disk: "sdb" }]
     function diskTemp(disk) { return disk ? temps.find(t => t.disk === disk) || null : null; }
+    // folder sizes for the Storage card: root measured an hour ago, the others not yet
+    property var measuring: ({})
+    property var useAsks: []
+    function openDiskUse(mount) { useAsks = useAsks.concat(["open " + mount]); }
+    function measureDisk(mount) { useAsks = useAsks.concat(["measure " + mount]); }
+    property var diskUse: ({ "/": DiskUse.index({ mount: "/", at: Date.now() / 1000 - 3700, took: 3, used: 482e9, folders: [
+        ["/", 500e9], ["/home", 470e9], ["/home/sam", 469e9], ["/home/sam/Games", 210e9], ["/home/sam/Games/Space Game", 120e9], ["/home/sam/Games/Racing", 60e9],
+        ["/home/sam/Videos", 95e9], ["/home/sam/models", 70e9], ["/home/sam/.local", 40e9], ["/home/sam/Pictures", 22e9], ["/home/sam/Music", 12e9],
+        ["/home/sam/Documents", 6e9], ["/home/sam/.cache", 5e9], ["/home/sam/Projects", 4e9], ["/home/sam/.config", 2e9], ["/home/sam/Downloads", 1e9], ["/usr", 18e9], ["/var", 9e9]] }) })
     function diskIo(disk) { return { nvme0n1: { read: busy ? 85e6 : 8000, write: 144000 }, sda: { read: 0, write: 0 }, sdb: { read: 0, write: 0 } }[disk] || null; }
     property var cpuHistory: busy ? hist(45, 12, 90, 1) : hist(2, 0.8, 90, 1)
     property var gpuHistory: busy ? hist(90, 5, 90, 2).map(v => Math.min(100, v)) : hist(5, 1.5, 90, 2)
@@ -91,6 +102,15 @@ QtObject {
     property var cpuTempHistory: busy ? hist(76, 3, 90, 6) : hist(40, 1, 90, 6)
     property var gpuTempHistory: busy ? hist(86, 2, 90, 7) : hist(42, 0.5, 90, 7)
     property var ssdTempHistory: hist(42, 0.4, 90, 8)
+    readonly property var memoryApps: processes.slice().sort((a, b) => b.memory - a.memory)
+    // two hours of history
+    property int longTick: 1
+    property var longHistory: {
+        const h = LongHistory.create(), now = Date.now() / 1000, wave = (i, base, amp, k) => Math.max(0, base + amp * Math.sin(i / k) + amp * 0.5 * Math.sin(i / k * 3.7));
+        for (let i = 0; i < 720; i++) LongHistory.feed(h, Object.assign(LongHistory.sensors(temps.map((t, k) => ({ kind: t.kind, name: t.name, value: t.value + 4 * Math.sin(i / (20 + k * 3)) }))), { cpu: wave(i, 30, 15, 40), cpuTemp: wave(i, 60, 10, 45), gpu: wave(i, 60, 25, 70), gpuTemp: wave(i, 70, 10, 75), gpuPower: wave(i, 170, 70, 70),
+            memory: wave(i, 50, 5, 90), swap: 2, down: wave(i, 2e6, 1.8e6, 30), up: wave(i, 2e5, 1.5e5, 25) }), now - 7200 + i * 10);
+        return h;
+    }
     readonly property var quiet: ["Xwayland", "kded6", "pipewire", "wireplumber", "ghostty", "krunner", "syncthing"].map((n, i) => ({ name: n, cpu: 0, memory: (160 - i * 18) * 1e6 }))
     property var processes: (busy
         ? [{ name: "game.exe", cpu: 38.2, memory: 9.1e9 }, { name: "kwin_wayland", cpu: 2.1, memory: 540e6 }, { name: "brave", count: 22, cpu: 1.4, memory: 690e6 }, { name: "steamwebhelper", cpu: 0.6, memory: 480e6 }, { name: "plasmashell", cpu: 0.4, memory: 410e6 }]

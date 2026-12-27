@@ -47,6 +47,8 @@ Item {
             for (let r = 0; r < d.processModel.rowCount(); r++) biggest = Math.max(biggest, d.processMemory(r, 2) || 0);
             ok("raw memory in bytes", biggest > 50e6 && biggest < d.memTotal, biggest);
             ok("app memory is sane", d.processes.every(p => !(p.memory > d.memTotal)), JSON.stringify(d.processes.map(p => Math.round(p.memory / 1e6))));
+            ok("disk mounts known", d.disks[0].mount === "/", JSON.stringify(d.disks.map(x => x.mount)));
+            ok("mount names are quoted for the shell", d.shellQuote("/mnt/it's; rm $(x)") === "'/mnt/it'\\''s; rm $(x)'", d.shellQuote("/mnt/it's; rm $(x)"));
             ok("missing sensor is unknown", isNaN(d.val(bogus)));
             d.parseDisks("Filesystem 1B-blocks Used Mounted on\n/dev/nvme0n1p2 2000000000 1000000000 /\n/dev/sda1 3000000000 1000000000 /mnt/ssd2\n/dev/mapper/luks-1 4000000000 1000000000 /mnt/vault\n/dev/mmcblk0p1 5000000000 1000000000 /mnt/card");
             ok("df sources to disks", JSON.stringify(d.disks.map(x => x.name + ":" + x.disk)) === '["root:nvme0n1","ssd2:sda","vault:","card:mmcblk0"]', JSON.stringify(d.disks.map(x => x.name + ":" + x.disk)));

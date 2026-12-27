@@ -192,6 +192,10 @@ as glass tiles, with every temperature sensor along the bottom), **Floating type
 or **Floating panel** (everything on the Instrument panel, without the glass).
 Click the weather in any style for the next 24 hours and a 10 day forecast (hourly needs a BBC
 station in the tray's weather widget; other stations show the days they have).
+Click a drive to see its largest folders, and click a folder to go into it. Sizes are kept and measured
+again in the background when they get old; the first look at a big hard drive takes a few minutes.
+Click anything else (CPU, GPU, memory, network, top processes, temperatures) for its last 10 minutes,
+hour or day, and for the apps using the most processor or memory. The history begins when the display starts.
 If the dock is on another screen, turn off **Leave room for a dock** there to use the full height.
 It follows light and dark mode and costs well under 1% of a CPU core.
 NVMe drives report their temperature on their own; for SATA SSDs and hard drives, run

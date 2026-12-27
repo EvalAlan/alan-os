@@ -9,6 +9,9 @@ StyleBase {
     readonly property real fs: 0.72 * u        // body text size
     cardX: card.x - weatherCard.width - u      // the forecast opens beside the column
     cardY: card.y
+    cardsBeside: true
+    storageX: card.x - storageCard.width - u
+    storageY: card.y + card.height - storageCard.height
 
     Glass {
         id: card
@@ -40,7 +43,7 @@ StyleBase {
                 // row's empty right side, so the column keeps room for the top processes
                 ColumnLayout {
                     objectName: "weather"
-                    WeatherClick { style: s }
+                    Clickable { onTapped: s.weatherOpen = !s.weatherOpen }
                     visible: s.hasWeather
                     Layout.alignment: Qt.AlignTop
                     spacing: 0.2 * s.u
@@ -67,14 +70,15 @@ StyleBase {
                 Layout.topMargin: 0.1 * s.u
                 spacing: 1 * s.u
                 Item { Layout.fillWidth: true }
-                Ring { Layout.preferredWidth: 4.6 * s.u; Layout.preferredHeight: 4.6 * s.u; Layout.alignment: Qt.AlignHCenter; value: s.sys.cpuUsage; color: s.pal.accent; track: s.pal.track; big: Fmt.pct(s.sys.cpuUsage); small: "CPU"; textColor: s.pal.text; subColor: s.pal.subtext; fontFamily: s.uiFont }
-                Ring { Layout.preferredWidth: 4.6 * s.u; Layout.preferredHeight: 4.6 * s.u; Layout.alignment: Qt.AlignHCenter; value: s.sys.gpuUsage; color: s.pal.gpu; track: s.pal.track; big: Fmt.pct(s.sys.gpuUsage); small: "GPU"; textColor: s.pal.text; subColor: s.pal.subtext; fontFamily: s.uiFont }
-                Ring { Layout.preferredWidth: 4.6 * s.u; Layout.preferredHeight: 4.6 * s.u; Layout.alignment: Qt.AlignHCenter; value: s.sys.memPercent; color: s.pal.ram; track: s.pal.track; big: Fmt.pct(s.sys.memPercent); small: "RAM"; textColor: s.pal.text; subColor: s.pal.subtext; fontFamily: s.uiFont }
+                Ring { Clickable { onTapped: s.openDetail("cpu", cpuSection) } Layout.preferredWidth: 4.6 * s.u; Layout.preferredHeight: 4.6 * s.u; Layout.alignment: Qt.AlignHCenter; value: s.sys.cpuUsage; color: s.pal.accent; track: s.pal.track; big: Fmt.pct(s.sys.cpuUsage); small: "CPU"; textColor: s.pal.text; subColor: s.pal.subtext; fontFamily: s.uiFont }
+                Ring { Clickable { onTapped: s.openDetail("gpu", gpuSection) } Layout.preferredWidth: 4.6 * s.u; Layout.preferredHeight: 4.6 * s.u; Layout.alignment: Qt.AlignHCenter; value: s.sys.gpuUsage; color: s.pal.gpu; track: s.pal.track; big: Fmt.pct(s.sys.gpuUsage); small: "GPU"; textColor: s.pal.text; subColor: s.pal.subtext; fontFamily: s.uiFont }
+                Ring { Clickable { onTapped: s.openDetail("memory", memorySection) } Layout.preferredWidth: 4.6 * s.u; Layout.preferredHeight: 4.6 * s.u; Layout.alignment: Qt.AlignHCenter; value: s.sys.memPercent; color: s.pal.ram; track: s.pal.track; big: Fmt.pct(s.sys.memPercent); small: "RAM"; textColor: s.pal.text; subColor: s.pal.subtext; fontFamily: s.uiFont }
                 Item { Layout.fillWidth: true }
             }
 
             // CPU
             Section {
+                id: cpuSection; clickable: true; onTapped: s.openDetail("cpu", cpuSection)
                 title: "CPU"; pal: s.pal; u: s.u; mono: s.mono
                 detail: Fmt.num(s.sys.cpuFreqGHz, 1) + " GHz · "
                 rightTemp: s.sys.cpuTemp
@@ -84,6 +88,7 @@ StyleBase {
 
             // GPU
             Section {
+                id: gpuSection; clickable: true; onTapped: s.openDetail("gpu", gpuSection)
                 title: "GPU"; pal: s.pal; u: s.u; mono: s.mono
                 // while a game is drawing, its frame rate leads (in the colour of its line below);
                 // with no game, a local AI model's speed
@@ -130,6 +135,7 @@ StyleBase {
 
             // memory
             Section {
+                id: memorySection; clickable: true; onTapped: s.openDetail("memory", memorySection)
                 title: "Memory"; pal: s.pal; u: s.u; mono: s.mono
                 detail: Fmt.bytes(s.sys.memUsed) + " / " + Fmt.bytes(s.sys.memTotal)
                 Meter { Layout.fillWidth: true; Layout.preferredHeight: 0.35 * s.u; value: s.sys.memPercent; color: Fmt.fillColor(s.sys.memPercent, s.pal.ram, s.pal.warn); track: s.pal.track }
@@ -144,6 +150,8 @@ StyleBase {
                     delegate: RowLayout {
                         id: diskRow
                         required property var modelData
+                        objectName: "drive"
+                        Clickable { onTapped: s.openStorage(diskRow.modelData.mount) }
                         readonly property var temp: s.sys.diskTemp(modelData.disk)
                         Layout.fillWidth: true
                         spacing: 0.6 * s.u
@@ -163,6 +171,7 @@ StyleBase {
 
             // network
             Section {
+                id: networkSection; clickable: true; onTapped: s.openDetail("network", networkSection)
                 title: "Network"; pal: s.pal; u: s.u; mono: s.mono
                 // arrows in the colours of the two lines below: they are the legend
                 detail: "<font color='" + s.pal.accent + "'>↓</font> " + side(s.sys.netDown) + " · <font color='" + s.pal.warn + "'>↑</font> " + side(s.sys.netUp)
@@ -177,6 +186,7 @@ StyleBase {
 
             // processes
             Section {
+                id: processesSection; clickable: true; onTapped: s.openDetail("processes", processesSection)
                 title: "Top processes"; pal: s.pal; u: s.u; mono: s.mono
                 detail: "cpu · mem"
                 Layout.fillHeight: true
