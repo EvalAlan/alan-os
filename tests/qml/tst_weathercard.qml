@@ -19,13 +19,13 @@ Item {
         name: "WeatherCard"
         when: windowShown
         function named(item, name) { return root.all(item, it => it.objectName === name && it.visible); }
-        function test_card_data() { return ["GlassColumn", "InstrumentPanel", "FloatingType"].map(n => ({ tag: n })); }
+        function test_card_data() { return ["GlassColumn", "InstrumentPanel", "FloatingType", "FloatingPanel"].map(n => ({ tag: n })); }
         function test_card(row) {
             const s = Qt.createComponent("../../widgets/org.alanos.sysdisplay/contents/ui/" + row.tag + ".qml").createObject(root, { sys: data, pal: pal, width: 1920, height: 1050 });
             wait(100);
             const card = s.weatherCard, weather = named(s, "weather")[0], asks = data.forecastAsks;
             verify(weather); verify(!card.visible);
-            compare(card.bare, row.tag === "FloatingType", "only Floating type goes without glass");
+            compare(card.bare, row.tag.startsWith("Floating"), "the floating styles go without glass");
             mouseClick(weather); verify(card.visible, "a click opens it");
             compare(data.forecastAsks, asks + 1);
             wait(50);
@@ -33,6 +33,11 @@ Item {
             const w = weather.mapToItem(s, 0, 0, weather.width, weather.height);
             verify(w.x >= card.x + card.width || w.y + w.height <= card.y, "clear of the weather itself");
             compare(named(card, "hour").length, 24);
+            if (row.tag === "FloatingPanel") {
+                wait(400);
+                const tiles = root.all(s, it => it.captureRect !== undefined && it !== card);
+                compare(tiles.filter(t => t.opacity === 1).length, 1, "only the header stays bright behind the forecast");
+            }
             for (const h of named(card, "hour")) verify(h.mapToItem(card, 0, h.height).y <= card.height - card.u, "hours inside the card");
             const last = named(card, "hour")[11];
             verify(last.mapToItem(card, last.width, 0).x > card.width - 2 * card.u, "hours use the card's whole width");

@@ -30,6 +30,7 @@ Item {
         return null;
     }
     function check(file, label) {
+        const isPanel = /Panel/.test(file);      // both panels share one layout
         const comp = Qt.createComponent("../../widgets/org.alanos.sysdisplay/contents/ui/" + file);
         if (comp.status !== Component.Ready) { ok(label + " loads", false, comp.errorString()); return; }
         const s = comp.createObject(root, { sys: data, pal: pal, width: root.width, height: root.height });
@@ -38,14 +39,14 @@ Item {
         s.forceLayout && s.forceLayout();
         let all = texts(s).join(" ");
         ok(label + " shows fps while gaming", /118\s*fps/.test(all), all.slice(0, 160));
-        if (file !== "InstrumentPanel.qml") {
+        if (!isPanel) {
             const gpu = texts(gpuBlock(s)).join(" ");
             ok(label + " fps is in the GPU block", /118\s*fps/.test(gpu), gpu);
             ok(label + " fps is only in the GPU block", (all.match(/fps/g) || []).length === (gpu.match(/fps/g) || []).length, all.slice(0, 200));
         }
-        if (file === "InstrumentPanel.qml") {
+        if (isPanel) {
             const head = texts(firstGlass(s)).join(" ");
-            ok("panel header has no fps", !/fps/i.test(head), head);
+            ok(label + " header has no fps", !/fps/i.test(head), head);
         }
         data.gameFps = NaN;
         all = texts(s).join(" ");
@@ -57,10 +58,10 @@ Item {
         // a local AI model: its speed and name where a game's frame rate goes
         data.ai = true; data.aiState = "generating";
         all = texts(s).join(" ");
-        const gpuAi = file === "InstrumentPanel.qml" ? all : texts(gpuBlock(s)).join(" ") + " " + all;
+        const gpuAi = isPanel ? all : texts(gpuBlock(s)).join(" ") + " " + all;
         ok(label + " shows the model's speed", /97\s*tok\/s/.test(gpuAi), all.slice(0, 200));
         ok(label + " names the model", /gpt-oss-20b/.test(all), all.slice(0, 300));
-        if (file !== "InstrumentPanel.qml") {
+        if (!isPanel) {
             const gpu = texts(gpuBlock(s)).join(" ");
             ok(label + " speed is in the GPU block", /97\s*tok\/s/.test(gpu), gpu);
         }
@@ -78,10 +79,10 @@ Item {
         ok(label + " shows the weather in °F", /32\s*°F/.test(all), all.slice(0, 200));
         ok(label + " names the town", /North Tonawanda/i.test(all), all.slice(0, 260));
         ok(label + " shows the wind, not a high/low that reads like lat/long", /8 mph SSW/i.test(all) && !/\bH 43/.test(all), all.slice(0, 260));
-        if (file === "InstrumentPanel.qml") {
+        if (isPanel) {
             const head = texts(firstGlass(s)).join(" ");
-            ok("panel header has the forecast days", /Sun.*Mon.*Tue/.test(head), head);
-            ok("panel header makes room: no procs", !/procs/.test(head), head);
+            ok(label + " header has the forecast days", /Sun.*Mon.*Tue/.test(head), head);
+            ok(label + " header makes room: no procs", !/procs/.test(head), head);
         }
         data.weather = null;
         all = texts(s).join(" ");
@@ -93,6 +94,7 @@ Item {
         check("InstrumentPanel.qml", "panel");
         check("GlassColumn.qml", "column");
         check("FloatingType.qml", "floating");
+        check("FloatingPanel.qml", "floating panel");
         Qt.quit();
     }
 }

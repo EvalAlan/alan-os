@@ -6,13 +6,14 @@ import QtQuick.Layouts
 import QtQuick.Window
 
 // Alan-OS System Display: a live readout of the computer that fills one screen.
-// The style (Glass column, Instrument panel, Floating type) is chosen in Configure.
+// The style (Glass column, Instrument panel, Floating type, Floating panel) is chosen in Configure.
 PlasmoidItem {
     id: root
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     preferredRepresentation: fullRepresentation
 
-    readonly property var styleFiles: ({ column: "GlassColumn.qml", panel: "InstrumentPanel.qml", floating: "FloatingType.qml" })
+    readonly property var styleFiles: ({ column: "GlassColumn.qml", panel: "InstrumentPanel.qml", floating: "FloatingType.qml",
+                                         floatingpanel: "FloatingPanel.qml" })
     readonly property string styleFile: styleFiles[Plasmoid.configuration.style] || styleFiles.column
 
     // The desktop's wallpaper item, for the frosted glass. It appears a moment after startup,

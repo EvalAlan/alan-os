@@ -186,9 +186,10 @@ setup/sysdisplay.sh             # add it to the right-most monitor's desktop
 setup/sysdisplay.sh undo        # take it off every desktop
 ```
 
-Right-click it, then **Configure System Display → Style**, to pick one of three looks:
+Right-click it, then **Configure System Display → Style**, to pick one of four looks:
 **Glass column** (one frosted column down the right side), **Instrument panel** (the whole screen
-as glass tiles, with every temperature sensor along the bottom) or **Floating type** (thin type and glowing graphs straight on the wallpaper).
+as glass tiles, with every temperature sensor along the bottom), **Floating type** (thin type and glowing graphs straight on the wallpaper)
+or **Floating panel** (everything on the Instrument panel, without the glass).
 Click the weather in any style for the next 24 hours and a 10 day forecast (hourly needs a BBC
 station in the tray's weather widget; other stations show the days they have).
 If the dock is on another screen, turn off **Leave room for a dock** there to use the full height.
@@ -207,9 +208,9 @@ context in use. A model that is asleep or unloaded isn't shown. If you start `ll
 `--sleep-idle-seconds`, add `--metrics` too: without it, the display has to check on the model in a
 way that counts as use, and it never falls asleep.
 
-| Glass column | Instrument panel | Floating type |
-|---|---|---|
-| ![Glass column](docs/superpowers/notes/sysdisplay/col.jpg) | ![Instrument panel](docs/superpowers/notes/sysdisplay/panel.jpg) | ![Floating type](docs/superpowers/notes/sysdisplay/float.jpg) |
+| Glass column | Instrument panel | Floating type | Floating panel |
+|---|---|---|---|
+| ![Glass column](docs/superpowers/notes/sysdisplay/col.jpg) | ![Instrument panel](docs/superpowers/notes/sysdisplay/panel.jpg) | ![Floating type](docs/superpowers/notes/sysdisplay/float.jpg) | ![Floating panel](docs/superpowers/notes/sysdisplay/floatpanel.jpg) |
 
 ## Omarchy-style shortcuts (optional)
 
