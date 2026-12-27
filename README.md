@@ -212,9 +212,23 @@ context in use. A model that is asleep or unloaded isn't shown. If you start `ll
 `--sleep-idle-seconds`, add `--metrics` too: without it, the display has to check on the model in a
 way that counts as use, and it never falls asleep.
 
-| Glass column | Instrument panel | Floating type | Floating panel |
-|---|---|---|---|
-| ![Glass column](docs/superpowers/notes/sysdisplay/col.jpg) | ![Instrument panel](docs/superpowers/notes/sysdisplay/panel.jpg) | ![Floating type](docs/superpowers/notes/sysdisplay/float.jpg) | ![Floating panel](docs/superpowers/notes/sysdisplay/floatpanel.jpg) |
+| Glass column | Instrument panel |
+|---|---|
+| ![Glass column](docs/superpowers/notes/sysdisplay/col.jpg) | ![Instrument panel](docs/superpowers/notes/sysdisplay/panel.jpg) |
+| **Floating type** | **Floating panel** |
+| ![Floating type](docs/superpowers/notes/sysdisplay/float.jpg) | ![Floating panel](docs/superpowers/notes/sysdisplay/floatpanel.jpg) |
+
+What a click opens (sample data):
+
+| A drive | Temperatures |
+|---|---|
+| ![A drive's largest folders as bars](docs/superpowers/notes/sysdisplay/card-storage.webp) | ![Every temperature sensor with its history and peak](docs/superpowers/notes/sysdisplay/card-temps.webp) |
+| **GPU** | **Memory** |
+| ![GPU load, temperature and power over the last hour](docs/superpowers/notes/sysdisplay/card-gpu.webp) | ![The apps using the most memory](docs/superpowers/notes/sysdisplay/card-memory.webp) |
+
+Wallpaper in these pictures: [Carina Nebula](https://esahubble.org/images/heic0707a/), NASA, ESA, N. Smith
+(University of California, Berkeley), and The Hubble Heritage Team (STScI/AURA),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cropped.
 
 ## Omarchy-style shortcuts (optional)
 
