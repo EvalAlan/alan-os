@@ -275,6 +275,9 @@ StyleBase {
 
         // storage
         Tile {
+            id: storageTile
+            // each drive's own read and write, while every row still fits with that extra line
+            readonly property bool showIo: height >= (3.4 + 3.4 * s.sys.disks.length) * s.u
             ColumnLayout {
                 anchors { fill: parent; margins: 1.1 * s.u }
                 spacing: 0.7 * s.u
@@ -299,6 +302,14 @@ StyleBase {
                             Value { pal: s.pal; family: s.mono; size: 0.72 * s.u; color: s.pal.subtext; text: Fmt.bytes(modelData.used) + " / " + Fmt.bytes(modelData.total) }
                         }
                         Meter { Layout.fillWidth: true; Layout.preferredHeight: 0.35 * s.u; value: modelData.percent; color: Fmt.fillColor(modelData.percent, s.pal.accent, s.pal.warn); track: s.pal.track }
+                        Value {
+                            objectName: "diskIo"
+                            readonly property var io: s.sys.diskIo(modelData.disk)
+                            visible: storageTile.showIo && !!io
+                            Layout.alignment: Qt.AlignRight
+                            pal: s.pal; family: s.mono; size: 0.62 * s.u; color: s.pal.subtext
+                            text: io ? "r " + Fmt.rate(io.read) + " · w " + Fmt.rate(io.write) : ""
+                        }
                     }
                 }
                 Item { Layout.fillHeight: true }

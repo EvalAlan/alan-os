@@ -37,6 +37,9 @@ Item {
             ok("root's disk named", d.disks.length > 0 && d.disks[0].name === "root" && d.disks[0].disk.length > 0, JSON.stringify(d.disks.map(x => x.name + ":" + x.disk)));
             ok("root's drive temperature", d.diskTemp(d.disks[0].disk) !== null && d.diskTemp(d.disks[0].disk).value > 0, JSON.stringify(d.temps.map(t => t.name + ":" + t.disk)));
             ok("no temperature for an unknown disk", d.diskTemp("") === null && d.diskTemp("sdz") === null);
+            const io = d.diskIo(d.disks[0].disk);
+            ok("root's drive read and write", io !== null && io.read >= 0 && io.write >= 0, JSON.stringify(io));
+            ok("no activity for an unknown disk", d.diskIo("") === null && d.diskIo("sdz") === null);
             ok("processes listed", d.processes.length >= 1 && d.processes.length <= 5 && d.processes.every(p => p.name.length > 0 && isFinite(p.cpu)), JSON.stringify(d.processes.map(p => p.name)));
             ok("missing sensor is unknown", isNaN(d.val(bogus)));
             d.parseDisks("Filesystem 1B-blocks Used Mounted on\n/dev/nvme0n1p2 2000000000 1000000000 /\n/dev/sda1 3000000000 1000000000 /mnt/ssd2\n/dev/mapper/luks-1 4000000000 1000000000 /mnt/vault\n/dev/mmcblk0p1 5000000000 1000000000 /mnt/card");

@@ -129,6 +129,30 @@ Item {
     property var disks: []      // [{ name, used, total, percent, disk ("nvme0n1", "sda"; "" if unknown) }]
     // a mounted disk's temperature reading from temps, or null
     function diskTemp(disk) { return disk ? temps.find(t => t.disk === disk) || null : null; }
+    // the drives behind the mounts, each once; a string so the 30 s df refresh only
+    // rebuilds the sensors when a drive comes or goes
+    readonly property string driveNames: disks.map(d => d.disk).filter((d, i, all) => d && all.indexOf(d) === i).join(" ")
+    property var driveSensors: ({})     // "sda" -> its read and write sensors
+    Instantiator {
+        model: data.driveNames ? data.driveNames.split(" ") : []
+        delegate: QtObject {
+            required property string modelData
+            readonly property Sensors.Sensor readS: Sensors.Sensor { sensorId: "disk/" + modelData + "/read"; updateRateLimit: 1000 }
+            readonly property Sensors.Sensor writeS: Sensors.Sensor { sensorId: "disk/" + modelData + "/write"; updateRateLimit: 1000 }
+        }
+        onObjectAdded: (i, o) => { data.driveSensors = Object.assign({}, data.driveSensors, { [o.modelData]: o }); }
+        onObjectRemoved: (i, o) => {
+            const left = Object.assign({}, data.driveSensors);
+            if (left[o.modelData] === o) delete left[o.modelData];
+            data.driveSensors = left;
+        }
+    }
+    // a drive's activity in bytes/s, { read, write }, or null for a mount without a known drive.
+    // Two mounts on one drive show the same numbers, like the temperature.
+    function diskIo(disk) {
+        const d = disk ? driveSensors[disk] : null;
+        return d ? { read: val(d.readS), write: val(d.writeS) } : null;
+    }
 
     // ---- history (newest last) ----
     property var cpuHistory: []

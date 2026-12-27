@@ -82,6 +82,7 @@ QtObject {
         { name: "ssd2", used: 390e9, total: 491e9, percent: 79.4, disk: "sda" },
         { name: "data", used: 5.2e12, total: 9.9e12, percent: 52.5, disk: "sdb" }]
     function diskTemp(disk) { return disk ? temps.find(t => t.disk === disk) || null : null; }
+    function diskIo(disk) { return { nvme0n1: { read: busy ? 85e6 : 8000, write: 144000 }, sda: { read: 0, write: 0 }, sdb: { read: 0, write: 0 } }[disk] || null; }
     property var cpuHistory: busy ? hist(45, 12, 90, 1) : hist(2, 0.8, 90, 1)
     property var gpuHistory: busy ? hist(90, 5, 90, 2).map(v => Math.min(100, v)) : hist(5, 1.5, 90, 2)
     property var memHistory: busy ? hist(58, 1, 90) : hist(36.5, 0.2, 90)
