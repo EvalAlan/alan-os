@@ -94,6 +94,12 @@ QtObject {
     property var processes: busy
         ? [{ name: "game.exe", cpu: 38.2, memory: 9.1e9 }, { name: "kwin_wayland", cpu: 2.1, memory: 540e6 }, { name: "brave", cpu: 1.4, memory: 690e6 }, { name: "steamwebhelper", cpu: 0.6, memory: 480e6 }, { name: "plasmashell", cpu: 0.4, memory: 410e6 }]
         : [{ name: "brave", cpu: 0.4, memory: 695e6 }, { name: "kwin_wayland", cpu: 0.3, memory: 540e6 }, { name: "brave", cpu: 0.1, memory: 425e6 }, { name: "herdr-app", cpu: 0.1, memory: 181e6 }, { name: "steamwebhelper", cpu: 0.1, memory: 491e6 }]
+    property string forecastState: "ready"
+    property int forecastAsks: 0
+    function refreshForecast() { forecastAsks++; }
+    property var forecast: ({
+        hours: Array.from({ length: 24 }, (_, i) => ({ hour: (i + 9) % 24, temp: Math.round(36 + 6 * Math.sin(i / 4)), icon: i < 9 ? "weather-clouds" : "weather-few-clouds-night", summary: "Light Cloud", rain: i > 14 && i < 20 ? 55 : 5 })),
+        days: ["Today", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Mon", "Tue"].map((d, i) => ({ day: d, icon: i % 3 ? "weather-clouds" : "weather-snow", summary: i % 3 ? "Light Cloud" : "Heavy Snow Shower", high: 40 - i, low: 30 - i, rain: i % 3 ? 5 : 60 })) })
     property var weather: ({ place: "North Tonawanda", temp: 32, condition: "thick cloud", icon: "weather-overcast", high: 43, low: 36, wind: "8 mph SSW",
         days: [{ day: "Sun", icon: "weather-showers-scattered", high: 43, low: 36 }, { day: "Mon", icon: "weather-clouds", high: 39, low: 32 }, { day: "Tue", icon: "weather-clear", high: 46, low: 45 }] })
 }

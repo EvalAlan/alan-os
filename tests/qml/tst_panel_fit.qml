@@ -24,7 +24,7 @@ Item {
         for (const w of [1920, 1600, 1366, 1200]) {
             const s = Qt.createComponent("../../widgets/org.alanos.sysdisplay/contents/ui/InstrumentPanel.qml").createObject(root, { sys: data, pal: pal, width: w, height: Math.round(w * 1050 / 1920) });
             s.forceLayout && s.forceLayout();
-            const tile = find(s, it => it.captureRect !== undefined);
+            const tile = find(s, it => it.captureRect !== undefined && it.visible);
             const status = find(tile, it => typeof it.text === "string" && /temps/.test(it.text));
             const right = status ? status.mapToItem(tile, Math.max(status.width, status.contentWidth), 0).x : NaN;
             // the row's own right margin is 1.4u; the status must end inside it

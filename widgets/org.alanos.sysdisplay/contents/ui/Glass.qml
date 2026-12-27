@@ -8,13 +8,14 @@ Item {
     property Item wallpaper: null
     property var pal
     property real radius: 18
+    property bool bare: false       // the content alone, no glass (Floating type)
     default property alias content: inner.data
 
     // The part of the wallpaper behind the card. Set on each refresh (not bound) so it also
     // follows moves of an ancestor, which bindings on the card's own geometry don't see.
     property rect captureRect: Qt.rect(0, 0, 0, 0)
     function refresh() {
-        if (!wallpaper) return;
+        if (!wallpaper || bare) return;
         const p = mapToItem(wallpaper, 0, 0);
         captureRect = Qt.rect(p.x, p.y, width, height);
         src.scheduleUpdate();
@@ -23,7 +24,7 @@ Item {
     Item {
         id: blurClip
         anchors.fill: parent
-        visible: glass.wallpaper !== null
+        visible: glass.wallpaper !== null && !glass.bare
         layer.enabled: true
         layer.effect: MultiEffect {
             maskEnabled: true
@@ -41,7 +42,7 @@ Item {
             hideSource: false
             sourceRect: glass.captureRect
         }
-        Timer { interval: 30000; running: glass.wallpaper !== null; repeat: true; onTriggered: glass.refresh() }
+        Timer { interval: 30000; running: glass.wallpaper !== null && !glass.bare; repeat: true; onTriggered: glass.refresh() }
         Connections { target: glass; function onWidthChanged() { glass.refresh(); } function onHeightChanged() { glass.refresh(); } function onWallpaperChanged() { glass.refresh(); } function onXChanged() { glass.refresh(); } function onYChanged() { glass.refresh(); } }
         MultiEffect {
             anchors.fill: parent
@@ -64,6 +65,7 @@ Item {
         Rectangle { anchors.fill: parent; radius: glass.radius; color: "black" }
     }
     Rectangle {
+        visible: !glass.bare
         anchors.fill: parent
         radius: glass.radius
         gradient: Gradient {
@@ -75,6 +77,7 @@ Item {
     }
     // a faint highlight along the top edge
     Rectangle {
+        visible: !glass.bare
         x: glass.radius; width: parent.width - 2 * glass.radius; height: 1; y: 1
         color: Qt.rgba(1, 1, 1, glass.pal.light ? 0.5 : 0.10)
     }

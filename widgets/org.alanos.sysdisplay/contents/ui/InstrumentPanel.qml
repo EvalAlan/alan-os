@@ -9,6 +9,9 @@ import "Temps.js" as Temps
 StyleBase {
     id: s
     readonly property real gap: 1 * u
+    // the forecast opens under the header strip, below the weather
+    cardX: header.x + board.x + weatherRow.x - u
+    cardY: board.y + header.height + 0.4 * u
 
     component Tile: Glass {
         wallpaper: s.wallpaper
@@ -92,6 +95,7 @@ StyleBase {
     }
 
     GridLayout {
+        id: board
         anchors { fill: parent; topMargin: 3 * s.u; leftMargin: 2 * s.u; rightMargin: 2 * s.u; bottomMargin: 6.2 * s.u }
         columns: 4
         rowSpacing: s.gap
@@ -99,6 +103,7 @@ StyleBase {
 
         // header strip
         Tile {
+            id: header
             Layout.columnSpan: 4
             Layout.fillHeight: false
             Layout.preferredHeight: 4.2 * s.u
@@ -119,6 +124,9 @@ StyleBase {
                 // the weather, from the tray weather widget's station: now, then the next three days
                 Rectangle { visible: s.hasWeather; Layout.preferredWidth: 1; Layout.preferredHeight: 2.4 * s.u; color: s.pal.track }
                 RowLayout {
+                    id: weatherRow
+                    objectName: "weather"
+                    WeatherClick { style: s }
                     visible: s.hasWeather
                     Layout.minimumWidth: implicitWidth
                     spacing: 0.8 * s.u

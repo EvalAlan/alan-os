@@ -10,6 +10,9 @@ StyleBase {
     id: s
     readonly property color ink: "#f1f5f9"
     readonly property color inkSoft: "#e2e8f0"
+    cardX: content.x - weatherCard.width - 3 * u       // the forecast opens beside the readout
+    cardY: content.y
+    weatherCard.bare: true
 
     component Line: ColumnLayout {
         id: line
@@ -109,6 +112,8 @@ StyleBase {
             }
             // the weather (from the tray weather widget's station), in the date's thin type
             RowLayout {
+                objectName: "weather"
+                WeatherClick { style: s }
                 visible: s.hasWeather
                 Layout.alignment: Qt.AlignRight
                 Layout.topMargin: 0.3 * s.u

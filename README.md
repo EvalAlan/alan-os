@@ -189,6 +189,8 @@ setup/sysdisplay.sh undo        # take it off every desktop
 Right-click it, then **Configure System Display → Style**, to pick one of three looks:
 **Glass column** (one frosted column down the right side), **Instrument panel** (the whole screen
 as glass tiles, with every temperature sensor along the bottom) or **Floating type** (thin type and glowing graphs straight on the wallpaper).
+Click the weather in any style for the next 24 hours and a 10 day forecast (hourly needs a BBC
+station in the tray's weather widget; other stations show the days they have).
 It follows light and dark mode and costs well under 1% of a CPU core.
 NVMe drives report their temperature on their own; for SATA SSDs and hard drives, run
 `setup/drive-temps.sh` once (it loads the kernel's `drivetemp` module, now and at boot).

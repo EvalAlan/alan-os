@@ -40,6 +40,28 @@ Item {
         eq("unknown temperature", isNaN(Weather.parse(Object.assign({}, sample, { "Temperature": "N/A" })).temp), true);
         const rc = "[Containments][106][Applets][166][Configuration][WeatherStation]\nplaceDisplayName=North Tonawanda, United States, US\nplaceInfo=North Tonawanda, United States, US|5129245\nprovider=bbcukmet\n\n[Other]\nx=1\n";
         eq("station from the tray widget", Weather.sourceFrom(rc), "bbcukmet|weather|North Tonawanda, United States, US|5129245");
+        eq("every day kept for the card", w.outlook.length, 5);
+        eq("feed for a BBC station", Weather.forecastUrl("bbcukmet|weather|North Tonawanda, United States, US|5129245"), "https://weather-broker-cdn.api.bbci.co.uk/en/forecast/aggregated/5129245");
+        eq("no feed for other providers", Weather.forecastUrl("noaa|weather|Buffalo, NY"), "");
+        eq("no feed without a place", [Weather.forecastUrl(""), Weather.forecastUrl("bbcukmet|weather|Somewhere"), Weather.forecastUrl("bbcukmet|weather|x|../y")], ["", "", ""]);
+        // shaped like the feed at 1:30 AM in North Tonawanda (UTC-5), 2026-12-27
+        const rep = (d, h, t, type, rain) => ({ localDate: d, timeslot: h, temperatureF: t, weatherType: type, weatherTypeText: "x", precipitationProbabilityInPercent: rain });
+        const day = (d, hi, lo, type, rain, reports) => ({ summary: { report: { localDate: d, maxTempF: hi, minTempF: lo, weatherType: type, weatherTypeText: "Light Cloud", precipitationProbabilityInPercent: rain } }, detailed: { reports: reports } });
+        const feed = { isNight: true, lastUpdated: "2026-12-27T01:26:53.804-05:00", forecasts: [
+            day("2026-12-26", 38, 36, 2, null, [rep("2026-12-27", "00:00", 39, 2, 0), rep("2026-12-27", "01:00", 38, 2, 0), rep("2026-12-27", "05:00", 37, 0, 0)]),
+            day("2026-12-27", 40, 35, 7, 2, Array.from({ length: 24 }, (_, i) => rep(i < 18 ? "2026-12-27" : "2026-12-28", (i < 4 ? "0" : "") + ((i + 6) % 24 < 10 && i >= 4 ? "0" : "") + (i + 6) % 24 + ":00", 36, 24, 50))),
+            day("2026-12-28", 38, 32, 99, 7, [])] };
+        const fc = Weather.parseForecast(feed, Date.parse("2026-12-27T01:30:00-05:00"));
+        eq("hours start at the station's current hour", [fc.hours[0].hour, fc.hours[1].hour, fc.hours[2].hour], [1, 5, 6]);
+        eq("a day of hours", fc.hours.length, 24);
+        eq("hour details", [fc.hours[2].temp, fc.hours[2].icon, fc.hours[2].rain], [36, "weather-snow-scattered", 50]);
+        eq("day names", fc.days.map(d => d.day), ["Tonight", "Today", "Mon"]);
+        eq("tonight has no high", isNaN(fc.days[0].high) && fc.days[0].low === 36 && isNaN(fc.days[0].rain), true);
+        eq("unknown weather type", fc.days[2].icon, "weather-none-available");
+        const cloudy = { lastUpdated: "2026-12-27T06:26:00-05:00", forecasts: [{ summary: { report: { localDate: "2026-12-27", weatherType: 7, sunrise: "07:47", sunset: "16:47" } },
+            detailed: { reports: ["07:00", "08:00", "16:00", "17:00"].map(t => rep("2026-12-27", t, 36, 7, 0)) } }] };
+        eq("no sun in the icon after dark", Weather.parseForecast(cloudy, Date.parse("2026-12-27T06:30:00-05:00")).hours.map(h => h.icon), ["weather-clouds-night", "weather-clouds", "weather-clouds", "weather-clouds-night"]);
+        eq("not a forecast", [Weather.parseForecast(null, 0), Weather.parseForecast({ error: 1 }, 0), Weather.parseForecast({ forecasts: [] }, 0)], [null, null, null]);
         eq("no station", Weather.sourceFrom("[General]\nfoo=bar\n"), "");
         Qt.quit();
     }

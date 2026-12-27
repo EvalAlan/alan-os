@@ -19,7 +19,7 @@ Item {
         return out;
     }
     function firstGlass(it) {
-        if (it.captureRect !== undefined) return it;
+        if (it.captureRect !== undefined && it.visible) return it;
         for (const c of it.children) { const g = firstGlass(c); if (g) return g; }
         return null;
     }

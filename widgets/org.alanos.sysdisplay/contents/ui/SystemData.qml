@@ -238,22 +238,22 @@ Item {
     property var aiPick: null           // Ai.model's answer
     property var aiSpeedTrack: null     // Ai.step's state
     property int aiTick: 0
-    function fetch(url, done) {         // done(the answer's text, or null)
+    function fetch(url, done, wait) {   // done(the answer's text, or null); wait: ms, short by default for local servers
         const x = new XMLHttpRequest();
         x.onreadystatechange = () => {
             if (x.readyState !== XMLHttpRequest.DONE) return;
             done(x.status === 200 ? x.responseText : null);
         };
         x.open("GET", url);
-        x.timeout = 900;
+        x.timeout = wait || 900;
         x.send();
     }
-    function getJson(url, done) {
+    function getJson(url, done, wait) {
         data.fetch(url, text => {
             let j = null;
             if (text !== null) { try { j = JSON.parse(text); } catch (e) {} }
             done(j);
-        });
+        }, wait);
     }
     function setAiModel(pick, base, info) {     // info: Ai.props's answer, once the model is loaded
         if (!pick || !pick.name) {
@@ -325,7 +325,7 @@ Item {
     property var weather: null          // Weather.parse result: °F, mph; null until known
     Timer { interval: 60000; running: true; repeat: true; triggeredOnStart: true; onTriggered: exec.connectSource(data.stationCmd) }
     // a new station clears the old one's weather; a late answer for an old station is ignored
-    onWeatherSourceChanged: weather = null
+    onWeatherSourceChanged: { weather = null; forecastFeed = null; forecastAt = 0; forecastState = ""; }
     function acceptWeather(source, d) {
         if (source !== weatherSource) return;
         const w = Weather.parse(d);
@@ -336,6 +336,26 @@ Item {
         interval: 1800000
         connectedSources: data.weatherSource ? [data.weatherSource] : []
         onNewData: (source, d) => data.acceptWeather(source, d)
+    }
+    // the forecast card's hours and ten days: asked for only when the card opens (and while it
+    // stays open), and kept for 15 minutes
+    property var forecastFeed: null
+    property real forecastAt: 0         // when forecastFeed arrived (ms)
+    property string forecastState: ""   // "", "loading", "ready", "failed", or "none": the station has no such feed
+    property var forecast: null         // Weather.parseForecast result
+    onForecastFeedChanged: updateForecast()
+    function updateForecast() { forecast = forecastFeed ? Weather.parseForecast(forecastFeed, Date.now()) : null; }
+    function refreshForecast() {
+        updateForecast();       // past hours drop off even when the feed is still fresh
+        const source = weatherSource, url = Weather.forecastUrl(source);
+        if (!url) { forecastState = "none"; return; }
+        if (forecastState === "loading" || forecast && Date.now() - forecastAt < 900000) return;
+        forecastState = "loading";
+        getJson(url, j => {
+            if (source !== weatherSource) return;
+            if (Weather.parseForecast(j, Date.now())) { forecastAt = Date.now(); forecastFeed = j; }
+            forecastState = forecast ? "ready" : "failed";      // a failed refresh keeps the last good one
+        }, 15000);
     }
 
     // sensors.sh output (its header lists the lines)

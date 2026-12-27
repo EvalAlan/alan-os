@@ -7,6 +7,8 @@ import org.kde.kirigami as Kirigami
 StyleBase {
     id: s
     readonly property real fs: 0.72 * u        // body text size
+    cardX: card.x - weatherCard.width - u      // the forecast opens beside the column
+    cardY: card.y
 
     Glass {
         id: card
@@ -37,6 +39,8 @@ StyleBase {
                 // the weather beside the clock (from the tray weather widget's station): it uses the
                 // row's empty right side, so the column keeps room for all five top processes
                 ColumnLayout {
+                    objectName: "weather"
+                    WeatherClick { style: s }
                     visible: s.hasWeather
                     Layout.alignment: Qt.AlignTop
                     spacing: 0.2 * s.u
