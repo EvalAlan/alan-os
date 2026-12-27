@@ -91,9 +91,10 @@ QtObject {
     property var cpuTempHistory: busy ? hist(76, 3, 90, 6) : hist(40, 1, 90, 6)
     property var gpuTempHistory: busy ? hist(86, 2, 90, 7) : hist(42, 0.5, 90, 7)
     property var ssdTempHistory: hist(42, 0.4, 90, 8)
-    property var processes: busy
-        ? [{ name: "game.exe", cpu: 38.2, memory: 9.1e9 }, { name: "kwin_wayland", cpu: 2.1, memory: 540e6 }, { name: "brave", cpu: 1.4, memory: 690e6 }, { name: "steamwebhelper", cpu: 0.6, memory: 480e6 }, { name: "plasmashell", cpu: 0.4, memory: 410e6 }]
-        : [{ name: "brave", cpu: 0.4, memory: 695e6 }, { name: "kwin_wayland", cpu: 0.3, memory: 540e6 }, { name: "brave", cpu: 0.1, memory: 425e6 }, { name: "herdr-app", cpu: 0.1, memory: 181e6 }, { name: "steamwebhelper", cpu: 0.1, memory: 491e6 }]
+    readonly property var quiet: ["Xwayland", "kded6", "pipewire", "wireplumber", "ghostty", "krunner", "syncthing"].map((n, i) => ({ name: n, cpu: 0, memory: (160 - i * 18) * 1e6 }))
+    property var processes: (busy
+        ? [{ name: "game.exe", cpu: 38.2, memory: 9.1e9 }, { name: "kwin_wayland", cpu: 2.1, memory: 540e6 }, { name: "brave", count: 22, cpu: 1.4, memory: 690e6 }, { name: "steamwebhelper", cpu: 0.6, memory: 480e6 }, { name: "plasmashell", cpu: 0.4, memory: 410e6 }]
+        : [{ name: "brave", count: 22, cpu: 0.4, memory: 695e6 }, { name: "kwin_wayland", cpu: 0.3, memory: 540e6 }, { name: "beepertexts", count: 6, cpu: 0.1, memory: 425e6 }, { name: "herdr-app", cpu: 0.1, memory: 181e6 }, { name: "steamwebhelper", cpu: 0.1, memory: 491e6 }]).concat(quiet)
     property string forecastState: "ready"
     property int forecastAsks: 0
     function refreshForecast() { forecastAsks++; }

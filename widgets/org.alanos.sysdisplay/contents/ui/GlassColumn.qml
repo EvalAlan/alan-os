@@ -21,7 +21,7 @@ StyleBase {
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: 1.6 * s.u
-            spacing: 0.7 * s.u      // tight enough for all five top processes
+            spacing: 0.7 * s.u      // tight enough for at least five top processes
 
             // clock and system
             RowLayout {
@@ -37,7 +37,7 @@ StyleBase {
                     Caption { Layout.fillWidth: true; elide: Text.ElideRight; pal: s.pal; size: 0.55 * s.u; text: [s.sys.hostname, s.sys.osName, "up " + Fmt.duration(s.sys.uptime)].filter(x => x).join(" · ") }
                 }
                 // the weather beside the clock (from the tray weather widget's station): it uses the
-                // row's empty right side, so the column keeps room for all five top processes
+                // row's empty right side, so the column keeps room for the top processes
                 ColumnLayout {
                     objectName: "weather"
                     WeatherClick { style: s }

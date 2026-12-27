@@ -1,7 +1,7 @@
 import QtQuick
 import "Fmt.js" as Fmt
 
-// Top processes: name, share of the whole CPU, memory.
+// Top processes: the app (and how many processes it has), share of the whole CPU, memory.
 Column {
     id: list
     property var rows: []
@@ -16,10 +16,19 @@ Column {
             required property var modelData
             width: list.width; height: list.fontSize * 1.75
             Text {
-                anchors.left: parent.left; anchors.right: cpu.left; anchors.rightMargin: list.fontSize
+                id: app
+                anchors.left: parent.left
+                width: Math.min(implicitWidth, cpu.x - list.fontSize - (times.visible ? times.width + times.anchors.leftMargin : 0))
                 anchors.verticalCenter: parent.verticalCenter
                 text: modelData.name; elide: Text.ElideRight
                 color: list.pal.text; font.pixelSize: list.fontSize
+            }
+            Text {
+                id: times
+                visible: modelData.count > 1
+                anchors.left: app.right; anchors.leftMargin: list.fontSize * 0.5; anchors.baseline: app.baseline
+                text: "×" + modelData.count
+                color: list.pal.subtext; font.pixelSize: list.fontSize * 0.85
             }
             Text {
                 id: cpu

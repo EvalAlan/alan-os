@@ -40,7 +40,13 @@ Item {
             const io = d.diskIo(d.disks[0].disk);
             ok("root's drive read and write", io !== null && io.read >= 0 && io.write >= 0, JSON.stringify(io));
             ok("no activity for an unknown disk", d.diskIo("") === null && d.diskIo("sdz") === null);
-            ok("processes listed", d.processes.length >= 1 && d.processes.length <= 5 && d.processes.every(p => p.name.length > 0 && isFinite(p.cpu)), JSON.stringify(d.processes.map(p => p.name)));
+            ok("processes listed", d.processes.length > 5 && d.processes.length <= d.processRows && d.processes.every(p => p.name.length > 0 && isFinite(p.cpu)), JSON.stringify(d.processes.map(p => p.name)));
+            ok("each app listed once", new Set(d.processes.map(p => p.name)).size === d.processes.length, JSON.stringify(d.processes.map(p => p.name + "×" + p.count)));
+            // the biggest process of all is in some row's total, however its size would be written
+            let biggest = 0;
+            for (let r = 0; r < d.processModel.rowCount(); r++) biggest = Math.max(biggest, d.processMemory(r, 2) || 0);
+            ok("raw memory in bytes", biggest > 50e6 && biggest < d.memTotal, biggest);
+            ok("app memory is sane", d.processes.every(p => !(p.memory > d.memTotal)), JSON.stringify(d.processes.map(p => Math.round(p.memory / 1e6))));
             ok("missing sensor is unknown", isNaN(d.val(bogus)));
             d.parseDisks("Filesystem 1B-blocks Used Mounted on\n/dev/nvme0n1p2 2000000000 1000000000 /\n/dev/sda1 3000000000 1000000000 /mnt/ssd2\n/dev/mapper/luks-1 4000000000 1000000000 /mnt/vault\n/dev/mmcblk0p1 5000000000 1000000000 /mnt/card");
             ok("df sources to disks", JSON.stringify(d.disks.map(x => x.name + ":" + x.disk)) === '["root:nvme0n1","ssd2:sda","vault:","card:mmcblk0"]', JSON.stringify(d.disks.map(x => x.name + ":" + x.disk)));

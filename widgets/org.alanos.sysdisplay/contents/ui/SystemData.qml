@@ -7,6 +7,7 @@ import "Temps.js" as Temps
 import "Game.js" as Game
 import "Weather.js" as Weather
 import "Ai.js" as Ai
+import "Processes.js" as Processes
 
 // Every number the system display shows, shared by all three styles so switching style keeps
 // the history. Unknown values are NaN (shown as "—").
@@ -414,11 +415,13 @@ Item {
         disks = out;
     }
 
-    // ---- top processes by CPU ----
+    // ---- top processes by CPU, one row per app (Processes.js) ----
     // Watching every process costs about 1% of a core, so it runs in short bursts: on for
     // 3 s (two samples, enough for CPU use), then off; the list refreshes every 10 s.
-    property var processes: []  // [{ name, cpu (% of the whole CPU), memory (bytes, NaN if unknown) }]
-    Process.ProcessDataModel { id: procModel; enabled: false; enabledAttributes: ["name", "usage", "vmRSS"] }
+    property var processes: []  // [{ name, count, cpu (% of the whole CPU), memory (bytes, NaN if unknown) }]
+    readonly property int processRows: 12       // more than any style has room for; each shows what fits
+    Process.ProcessDataModel { id: procModel; enabled: false; enabledAttributes: ["name", "usage", "vmRSS", "vmURSS"] }
+    readonly property alias processModel: procSorted
     KItemModels.KSortFilterProxyModel {
         id: procSorted
         sourceModel: procModel
@@ -426,12 +429,10 @@ Item {
         sortRoleName: "Value"
         sortOrder: Qt.DescendingOrder
     }
-    function number(s) {
-        const m = String(s || "").replace(/[\u200b\s]/g, "").match(/^([\d.]+)(%|KiB|MiB|GiB|TiB|B)?$/);
-        if (!m) return NaN;
-        const mult = { "KiB": 1024, "MiB": 1024 ** 2, "GiB": 1024 ** 3, "TiB": 1024 ** 4 };
-        return parseFloat(m[1]) * (mult[m[2]] || 1);
-    }
+    // The raw number, never the display text: that groups digits ("1,002.9 MiB"), differently in
+    // each language. CPU is % of one core, memory is KiB; both are 0 when there's nothing to report.
+    function processValue(row, column) { return Number(procSorted.data(procSorted.index(row, column), Process.ProcessDataModel.Value)) || 0; }
+    function processMemory(row, column) { return processValue(row, column) * 1024 || NaN; }
     Timer {
         interval: 10000; running: true; repeat: true; triggeredOnStart: true
         onTriggered: { procModel.enabled = true; readProcesses.tries = 0; readProcesses.restart(); }
@@ -442,29 +443,20 @@ Item {
         interval: tries ? 1000 : 3000
         onTriggered: {
             // CPU use needs two samples; if they aren't in yet, keep watching a little longer
-            if (!isFinite(data.number(procSorted.data(procSorted.index(0, 1), Qt.DisplayRole))) && ++tries < 6) {
+            if (!(data.processValue(0, 1) > 0) && ++tries < 6) {
                 restart();
                 return;
             }
-            // the five busiest processes that have a CPU reading (new ones have none yet)
-            const rows = [], idle = [], n = procSorted.rowCount();
-            const row = (r, cpu) => ({
-                name: procSorted.data(procSorted.index(r, 0), Qt.DisplayRole),
-                cpu: data.cpuCount > 0 ? cpu / data.cpuCount : cpu,
-                memory: data.number(procSorted.data(procSorted.index(r, 2), Qt.DisplayRole))
-            });
+            const rows = [], n = procSorted.rowCount();
             for (let r = 0; r < n; r++) {
-                const cpu = data.number(procSorted.data(procSorted.index(r, 1), Qt.DisplayRole));
-                if (isFinite(cpu)) { if (rows.length < 5) rows.push(row(r, cpu)); }
-                else idle.push(row(r, 0));
+                rows.push({
+                    name: procSorted.data(procSorted.index(r, 0), Qt.DisplayRole),
+                    cpu: data.processValue(r, 1) / Math.max(1, data.cpuCount),
+                    memory: data.processMemory(r, 2),
+                    own: data.processValue(r, 3) * 1024
+                });
             }
-            // On a quiet machine only a few processes register any CPU (the rest show blank,
-            // which is 0 %): fill the list with the ones holding the most memory.
-            if (rows.length && rows.length < 5) {
-                idle.sort((a, b) => (isFinite(b.memory) ? b.memory : -1) - (isFinite(a.memory) ? a.memory : -1));
-                for (let i = 0; i < idle.length && rows.length < 5; i++) rows.push(idle[i]);
-            }
-            data.processes = rows;
+            data.processes = Processes.group(rows, data.processRows);
             procModel.enabled = false;
         }
     }
