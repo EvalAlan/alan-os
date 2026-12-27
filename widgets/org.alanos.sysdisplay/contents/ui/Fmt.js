@@ -5,7 +5,7 @@ function known(v) { return typeof v === "number" && isFinite(v); }
 
 function pct(v) { return known(v) ? Math.round(v) + "%" : "—"; }
 
-function temp(v) { return known(v) && v > 0 ? Math.round(v) + "°" : "—"; }
+function temp(v) { return known(v) && v > 0 ? Math.round(v) + "°C" : "—"; }
 
 // A GPU fan: "1240 rpm · 35%", or "stopped" when the card has turned it off because it is cool
 // (most AMD and NVIDIA cards stop their fans below about 50–60 °C).
@@ -31,6 +31,24 @@ function rate(v) {
     if (v < 1024 * 1024) return (v / 1024).toFixed(0) + " KB/s";
     return (v / 1024 / 1024).toFixed(1) + " MB/s";
 }
+
+// worth noticing, above the background chatter of an idle desktop (bytes/s)
+const BUSY_DISK = 1024 * 1024, BUSY_NET = 128 * 1024;
+function busy(v, from) { return known(v) && v >= from; }
+
+// "r 0 KB/s · w 5.2 MB/s" with each busy side in the bright colour and each idle one in the soft one
+function readWrite(read, write, bright, soft) {
+    const part = (name, v) => "<font color='" + (busy(v, BUSY_DISK) ? bright : soft) + "'>" + name + " " + rate(v) + "</font>";
+    return part("r", read) + "<font color='" + soft + "'> · </font>" + part("w", write);
+}
+
+// the busiest moment in the download and upload histories, and the graph's scale for it: never
+// finer than 100 KB/s, so a trickle stays a low line instead of filling the graph
+function netPeak(down, up) {
+    const v = (down || []).concat(up || []).filter(known);
+    return v.length ? Math.max.apply(null, v) : NaN;
+}
+function netScale(down, up) { return Math.max(100 * 1024, (netPeak(down, up) || 0) * 1.15); }
 
 function duration(s) {
     if (!known(s)) return "—";

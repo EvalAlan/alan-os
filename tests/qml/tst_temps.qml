@@ -40,7 +40,7 @@ QtObject {
            [["ssd", "NVMe"], ["ssd", "SATA SSD"], ["hdd", "HDD"]]);
         eq("drives name their disk", Temps.describe(["temp nvme Composite 40000 nvme0n1", "temp drivetemp hdd 29000 sdb", "temp k10temp Tctl 50000"]).map(x => x.disk), ["", "nvme0n1", "sdb"]);
         eq("hdd limits", (t => [t.warn, t.hot])(Temps.describe(["temp drivetemp hdd 29000"])[0]), [45, 55]);
-        eq("status warm hdd", Temps.status(Temps.describe(["temp drivetemp hdd 48000"])).text, "● HDD warm 48°");
+        eq("status warm hdd", Temps.status(Temps.describe(["temp drivetemp hdd 48000"])).text, "● HDD warm 48°C");
         eq("two dies numbered", Temps.describe(["temp k10temp Tccd1 40000", "temp k10temp Tccd2 50000"]).map(x => x.name), ["CPU die 1", "CPU die 2"]);
         eq("unplugged board sensor left out", Temps.describe(["temp gigabyte_wmi temp1 127000", "temp gigabyte_wmi temp2 -55000", "temp gigabyte_wmi temp3 0"]).length, 0);
         eq("labelled board sensor keeps label", Temps.describe(["temp nct6798 SYSTIN 30000"]).map(x => x.name), ["SYSTIN"]);
@@ -50,9 +50,9 @@ QtObject {
 
         eq("status unknown", Temps.status([]).level, "unknown");
         eq("status normal", Temps.status(t).text, "● all temps normal");
-        eq("status warm ssd", Temps.status(Temps.describe(["temp k10temp Tctl 60000", "temp nvme Composite 64000"])).text, "● NVMe warm 64°");
-        eq("status hot beats warm", Temps.status(Temps.describe(["temp k10temp Tctl 80000", "temp nvme Composite 72000"])).text, "● NVMe hot 72°");
-        eq("status board named", Temps.status(Temps.describe(["temp gigabyte_wmi temp2 58000"])).text, "● board sensor 1 warm 58°");
+        eq("status warm ssd", Temps.status(Temps.describe(["temp k10temp Tctl 60000", "temp nvme Composite 64000"])).text, "● NVMe warm 64°C");
+        eq("status hot beats warm", Temps.status(Temps.describe(["temp k10temp Tctl 80000", "temp nvme Composite 72000"])).text, "● NVMe hot 72°C");
+        eq("status board named", Temps.status(Temps.describe(["temp gigabyte_wmi temp2 58000"])).text, "● board sensor 1 warm 58°C");
 
         eq("temp colour custom limits", Fmt.tempColor(62, "n", "w", "h", 60, 70), "w");
         eq("temp colour default limits", Fmt.tempColor(62, "n", "w", "h"), "n");

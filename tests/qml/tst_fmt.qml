@@ -13,7 +13,7 @@ QtObject {
         eq("fan without duty", Fmt.fan(900), "900 rpm");
         eq("fan unknown", Fmt.fan(NaN, NaN), "—");
         eq("temp zero is dash", Fmt.temp(0), "—");
-        eq("temp", Fmt.temp(52.4), "52°");
+        eq("temp", Fmt.temp(52.4), "52°C");
         eq("bytes G", Fmt.bytes(9.1 * 1024 * 1024 * 1024), "9.1 G");
         eq("bytes T", Fmt.bytes(5.8 * 1024 ** 4), "5.8 T");
         eq("rate MB", Fmt.rate(12.4 * 1024 * 1024), "12.4 MB/s");
@@ -36,6 +36,12 @@ QtObject {
         eq("peak and average of nothing", Fmt.peakAvg([]), "");
         eq("lowest", Fmt.lowest([120, NaN, 0, 86, 118]), 86);
         eq("lowest of nothing", isNaN(Fmt.lowest([])), true);
+        eq("busy side bright", Fmt.readWrite(2 * 1024 * 1024, 4096, "B", "s"), "<font color='B'>r 2.0 MB/s</font><font color='s'> · </font><font color='s'>w 4 KB/s</font>");
+        eq("unknown is not busy", Fmt.busy(NaN, 1), false);
+        eq("network peak", Fmt.netPeak([1, NaN, 5], [3]), 5);
+        eq("network peak of nothing", isNaN(Fmt.netPeak([], [])), true);
+        eq("a trickle keeps a 100 KB/s scale", [Fmt.netScale([3000], [100]), Fmt.netScale([], [])].join(), "102400,102400");
+        eq("busy traffic sets the scale", Math.round(Fmt.netScale([1e6], [2e6])), 2300000);
         Qt.quit();
     }
 }

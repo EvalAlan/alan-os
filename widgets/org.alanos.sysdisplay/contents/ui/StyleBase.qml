@@ -10,6 +10,8 @@ Item {
     property var pal
     property Item wallpaper: null
     readonly property real u: width / 100
+    property bool dockSpace: true       // a dock sits at the bottom of this screen (Configure)
+    readonly property real bottomSpace: (dockSpace ? 6.2 : 2) * u
     readonly property string uiFont: Kirigami.Theme.defaultFont.family
     readonly property string mono: Kirigami.Theme.fixedWidthFont.family
 

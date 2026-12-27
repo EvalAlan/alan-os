@@ -46,7 +46,10 @@ PlasmoidItem {
             function load() { setSource(root.styleFile, { sys: systemData, pal: pal }); }
             Component.onCompleted: load()
             Connections { target: root; function onStyleFileChanged() { style.load(); } }
-            onLoaded: item.wallpaper = Qt.binding(() => root.wallpaper)
+            onLoaded: {
+                item.wallpaper = Qt.binding(() => root.wallpaper);
+                item.dockSpace = Qt.binding(() => Plasmoid.configuration.dockSpace);
+            }
         }
     }
 }

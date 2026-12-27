@@ -47,7 +47,7 @@ function status(temps) {
     });
     if (!worstLevel) return { level: "normal", text: "● all temps normal" };
     const t = worst.t;
-    return { level: worstLevel === 2 ? "hot" : "warm", text: "● " + (t.kind === "board" && /^\d+$/.test(t.name) ? "board sensor " : "") + t.name + " " + (worstLevel === 2 ? "hot" : "warm") + " " + Math.round(t.value) + "°" };
+    return { level: worstLevel === 2 ? "hot" : "warm", text: "● " + (t.kind === "board" && /^\d+$/.test(t.name) ? "board sensor " : "") + t.name + " " + (worstLevel === 2 ? "hot" : "warm") + " " + Math.round(t.value) + "°C" };
 }
 
 // "temp <chip> <label> <millidegrees>" lines from sensors.sh, to

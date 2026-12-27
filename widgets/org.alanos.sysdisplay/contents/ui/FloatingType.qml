@@ -154,7 +154,7 @@ StyleBase {
                 // the arrows are the legend for the two lines below
                 sub: "<font color='" + s.pal.accent + "'>↓</font> down · <font color='" + s.pal.warn + "'>↑</font> " + Fmt.rate(s.sys.netUp)
                 history: s.sys.downHistory; history2: s.sys.upHistory; color: s.pal.accent
-                peak: Math.max(1, Math.max.apply(null, s.sys.downHistory.concat(s.sys.upHistory)) * 1.15)
+                peak: Fmt.netScale(s.sys.downHistory, s.sys.upHistory)
             }
             Repeater {
                 model: s.sys.disks

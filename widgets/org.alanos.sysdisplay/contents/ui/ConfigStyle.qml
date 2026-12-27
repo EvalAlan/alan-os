@@ -7,6 +7,8 @@ import org.kde.kcmutils as KCM
 KCM.SimpleKCM {
     property string cfg_style
     property string cfg_styleDefault
+    property alias cfg_dockSpace: dockSpace.checked
+    property bool cfg_dockSpaceDefault
 
     readonly property var styles: [
         { id: "column", name: i18n("Glass column"), text: i18n("One frosted glass column down the right side; the wallpaper stays the star.") },
@@ -36,6 +38,18 @@ KCM.SimpleKCM {
                     Layout.maximumWidth: Kirigami.Units.gridUnit * 24
                 }
             }
+        }
+        QQC2.CheckBox {
+            id: dockSpace
+            Kirigami.FormData.label: i18n("Bottom edge:")
+            text: i18n("Leave room for a dock")
+        }
+        QQC2.Label {
+            Layout.leftMargin: Kirigami.Units.gridUnit * 1.6
+            text: i18n("Turn this off when the dock is on another screen: Glass column and Instrument panel then use the full height.")
+            opacity: 0.7
+            wrapMode: Text.WordWrap
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 24
         }
     }
 }

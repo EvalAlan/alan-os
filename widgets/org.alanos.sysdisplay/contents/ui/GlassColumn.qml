@@ -15,7 +15,7 @@ StyleBase {
         wallpaper: s.wallpaper
         pal: s.pal
         radius: 1.25 * s.u
-        anchors { top: parent.top; right: parent.right; bottom: parent.bottom; topMargin: 3 * s.u; rightMargin: 2 * s.u; bottomMargin: 6.2 * s.u }
+        anchors { top: parent.top; right: parent.right; bottom: parent.bottom; topMargin: 3 * s.u; rightMargin: 2 * s.u; bottomMargin: s.bottomSpace }
         width: 22 * s.u
 
         ColumnLayout {
@@ -138,7 +138,7 @@ StyleBase {
             // disks
             Section {
                 title: "Disks"; pal: s.pal; u: s.u; mono: s.mono
-                detail: "r " + Fmt.rate(s.sys.diskRead) + " · w " + Fmt.rate(s.sys.diskWrite)
+                detail: Fmt.readWrite(s.sys.diskRead, s.sys.diskWrite, s.pal.text, s.pal.subtext)
                 Repeater {
                     model: s.sys.disks
                     delegate: RowLayout {
@@ -165,10 +165,11 @@ StyleBase {
             Section {
                 title: "Network"; pal: s.pal; u: s.u; mono: s.mono
                 // arrows in the colours of the two lines below: they are the legend
-                detail: "<font color='" + s.pal.accent + "'>↓</font> " + Fmt.rate(s.sys.netDown) + " · <font color='" + s.pal.warn + "'>↑</font> " + Fmt.rate(s.sys.netUp)
+                detail: "<font color='" + s.pal.accent + "'>↓</font> " + side(s.sys.netDown) + " · <font color='" + s.pal.warn + "'>↑</font> " + side(s.sys.netUp)
+                function side(v) { return "<font color='" + (Fmt.busy(v, Fmt.BUSY_NET) ? s.pal.text : s.pal.subtext) + "'>" + Fmt.rate(v) + "</font>"; }
                 Item {
                     Layout.fillWidth: true; Layout.preferredHeight: 1.8 * s.u
-                    readonly property real peak: Math.max(1, Math.max.apply(null, s.sys.downHistory.concat(s.sys.upHistory)) * 1.15)
+                    readonly property real peak: Fmt.netScale(s.sys.downHistory, s.sys.upHistory)
                     HistoryGraph { anchors.fill: parent; values: s.sys.downHistory; maxValue: parent.peak; color: s.pal.accent; gridLines: 1; gridColor: s.pal.track }
                     HistoryGraph { anchors.fill: parent; values: s.sys.upHistory; maxValue: parent.peak; color: s.pal.warn; filled: false }
                 }

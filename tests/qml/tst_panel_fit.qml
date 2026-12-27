@@ -28,11 +28,15 @@ Item {
             const status = find(tile, it => typeof it.text === "string" && /temps/.test(it.text));
             const right = status ? status.mapToItem(tile, Math.max(status.width, status.contentWidth), 0).x : NaN;
             // the row's own right margin is 1.4u; the status must end inside it
-            ok("status fits the header at " + w, status && right <= tile.width - 1.4 * s.u + 1, (status ? status.text : "none") + " ends at " + Math.round(right) + " of " + Math.round(tile.width));
+            ok("status fits the header at " + w + "", status && right <= tile.width - 1.4 * s.u + 1, (status ? status.text : "none") + " ends at " + Math.round(right) + " of " + Math.round(tile.width));
             // the OS and kernel line is the part that gives way, trailing off instead of overlapping
             const host = find(tile, it => typeof it.text === "string" && /kernel/.test(it.text));
             const sep = find(tile, it => it instanceof Rectangle && it.width === 1 && it.visible);
-            ok("host line stays clear of the weather at " + w, host && sep && host.mapToItem(tile, Math.max(host.width, host.contentWidth), 0).x <= sep.mapToItem(tile, 0, 0).x, host ? host.text : "none");
+            ok("host line stays clear of the weather at " + w + "", host && sep && host.mapToItem(tile, Math.max(host.width, host.contentWidth), 0).x <= sep.mapToItem(tile, 0, 0).x, host ? host.text : "none");
+            // with the dock on another screen the tiles run down to the same margin as the sides
+            const lowest = () => { s.forceLayout && s.forceLayout(); return Math.max.apply(null, s.children.filter(c => c.columns === 4).map(c => c.y + c.height)); };
+            const withDock = lowest(); s.dockSpace = false;
+            ok("full height without a dock at " + w + "", Math.abs(s.height - withDock - 6.2 * s.u) < 1 && Math.abs(s.height - lowest() - 2 * s.u) < 1, Math.round(withDock) + " then " + Math.round(lowest()) + " of " + s.height);
             s.destroy();
         }
         Qt.quit();

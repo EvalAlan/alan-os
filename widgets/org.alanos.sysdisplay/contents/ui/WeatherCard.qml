@@ -99,7 +99,7 @@ Glass {
                 Layout.fillWidth: true; Layout.leftMargin: card.u
                 horizontalAlignment: Text.AlignRight; elide: Text.ElideRight
                 pal: card.pal; color: card.inkSoft; size: 0.6 * card.u
-                text: card.sys && card.sys.weather ? card.sys.weather.place : ""
+                text: card.sys && card.sys.weather ? [card.sys.weather.place, "°F"].filter(x => x).join(" · ") : ""
             }
             Text {
                 objectName: "closeCard"

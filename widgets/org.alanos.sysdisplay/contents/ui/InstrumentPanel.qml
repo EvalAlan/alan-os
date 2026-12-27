@@ -96,7 +96,7 @@ StyleBase {
 
     GridLayout {
         id: board
-        anchors { fill: parent; topMargin: 3 * s.u; leftMargin: 2 * s.u; rightMargin: 2 * s.u; bottomMargin: 6.2 * s.u }
+        anchors { fill: parent; topMargin: 3 * s.u; leftMargin: 2 * s.u; rightMargin: 2 * s.u; bottomMargin: s.bottomSpace }
         columns: 4
         rowSpacing: s.gap
         columnSpacing: s.gap
@@ -262,11 +262,15 @@ StyleBase {
             ColumnLayout {
                 anchors { fill: parent; margins: 1.1 * s.u }
                 spacing: 0.4 * s.u
-                Head { title: "Network" }
+                // what the graph's tallest point is worth, as it rescales to the traffic
+                Head {
+                    readonly property real peak: Fmt.netPeak(s.sys.downHistory, s.sys.upHistory)
+                    title: "Network"; detail: isFinite(peak) ? "<font color='" + s.pal.subtext + "'>peak " + Fmt.rate(peak) + "</font>" : ""
+                }
                 Row {
                     spacing: 1.6 * s.u
-                    Big { value: Fmt.rateParts(s.sys.netDown).value; unit: " " + Fmt.rateParts(s.sys.netDown).unit; sub: "↓ down"; subColor: s.pal.accent }
-                    Big { value: Fmt.rateParts(s.sys.netUp).value; unit: " " + Fmt.rateParts(s.sys.netUp).unit; sub: "↑ up"; subColor: s.pal.warn }
+                    Big { value: Fmt.rateParts(s.sys.netDown).value; unit: " " + Fmt.rateParts(s.sys.netDown).unit; sub: "↓ down"; subColor: s.pal.accent; valueColor: Fmt.busy(s.sys.netDown, Fmt.BUSY_NET) ? s.pal.text : s.pal.subtext }
+                    Big { value: Fmt.rateParts(s.sys.netUp).value; unit: " " + Fmt.rateParts(s.sys.netUp).unit; sub: "↑ up"; subColor: s.pal.warn; valueColor: Fmt.busy(s.sys.netUp, Fmt.BUSY_NET) ? s.pal.text : s.pal.subtext }
                 }
                 Repeater {
                     model: s.sys.addresses
@@ -274,7 +278,7 @@ StyleBase {
                 }
                 Item {
                     Layout.fillWidth: true; Layout.fillHeight: true
-                    readonly property real peak: Math.max(1, Math.max.apply(null, s.sys.downHistory.concat(s.sys.upHistory)) * 1.15)
+                    readonly property real peak: Fmt.netScale(s.sys.downHistory, s.sys.upHistory)
                     HistoryGraph { anchors.fill: parent; values: s.sys.downHistory; maxValue: parent.peak; color: s.pal.accent; gridLines: 1; gridColor: s.pal.track }
                     HistoryGraph { anchors.fill: parent; values: s.sys.upHistory; maxValue: parent.peak; color: s.pal.warn; filled: false }
                 }
@@ -289,7 +293,7 @@ StyleBase {
             ColumnLayout {
                 anchors { fill: parent; margins: 1.1 * s.u }
                 spacing: 0.7 * s.u
-                Head { title: "Storage"; detail: "r " + Fmt.rate(s.sys.diskRead) + " · w " + Fmt.rate(s.sys.diskWrite) }
+                Head { title: "Storage"; detail: Fmt.readWrite(s.sys.diskRead, s.sys.diskWrite, s.pal.text, s.pal.subtext) }
                 Repeater {
                     model: s.sys.disks
                     delegate: ColumnLayout {
@@ -316,7 +320,7 @@ StyleBase {
                             visible: storageTile.showIo && !!io
                             Layout.alignment: Qt.AlignRight
                             pal: s.pal; family: s.mono; size: 0.62 * s.u; color: s.pal.subtext
-                            text: io ? "r " + Fmt.rate(io.read) + " · w " + Fmt.rate(io.write) : ""
+                            text: io ? Fmt.readWrite(io.read, io.write, s.pal.text, s.pal.subtext) : ""
                         }
                     }
                 }
@@ -342,7 +346,7 @@ StyleBase {
             ColumnLayout {
                 anchors { fill: parent; margins: 1.1 * s.u }
                 spacing: 0.6 * s.u
-                Head { title: "Temperatures"; detail: s.sys.temps.length ? s.sys.temps.length + " sensors" : "" }
+                Head { title: "Temperatures · °C"; detail: s.sys.temps.length ? s.sys.temps.length + " sensors" : "" }
                 RowLayout {
                     Layout.fillWidth: true; Layout.fillHeight: true
                     spacing: 1.2 * s.u
