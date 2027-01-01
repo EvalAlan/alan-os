@@ -2,42 +2,29 @@
 # Install and apply Alan-OS for the current user.
 #   ./install.sh            build, install, apply colours/theme/settings (keeps your panels)
 #   ./install.sh --layout   also rebuild the menu bars and dock from the theme layout
+#   ./install.sh --dock     also use Crystal Dock (zooms on hover); replaces the bottom panel
 #   ./install.sh --light    use Alan-OS Light (default is the dark variant)
-#   ./install.sh --check    check requirements without installing
+#   ./install.sh --check    list what is missing, without installing
 #   ./install.sh --restore-panels  restore saved panels without uninstalling the theme
 #   ./install.sh --uninstall  remove Alan-OS and put back what was there before
+# Missing programs are listed first. On Arch-based systems it offers to install them, and asks before it does.
 set -euo pipefail
 cd "$(dirname "$0")"
 source setup/lib.sh
-LAYOUT=0; CHECK=0; LIGHT=0
+source setup/requirements.sh
+LAYOUT=0; DOCK=0; CHECK=0; LIGHT=0
 for a in "$@"; do case "$a" in
-  --layout) LAYOUT=1 ;; --check) CHECK=1 ;; --light) LIGHT=1 ;; --dark) LIGHT=0 ;;
+  --layout) LAYOUT=1 ;; --dock) DOCK=1 ;; --check) CHECK=1 ;; --light) LIGHT=1 ;; --dark) LIGHT=0 ;;
   --restore-panels) exec ./setup/panels.sh --restore ;;
   --uninstall) exec ./setup/uninstall.sh ;;
   *) echo "unknown option: $a"; exit 2 ;; esac; done
 
-required=()
-for cmd in python3 gzip plasmashell kreadconfig6 kwriteconfig6 plasma-apply-colorscheme plasma-apply-desktoptheme systemctl; do
-  command -v "$cmd" >/dev/null || required+=("$cmd")
-done
-alanos_qdbus --locate >/dev/null 2>&1 || required+=("Qt D-Bus client")
-command -v magick >/dev/null || command -v convert >/dev/null || required+=("ImageMagick")
-system_asset plasma/desktoptheme/default/widgets/panel-background.svgz >/dev/null || required+=("Breeze desktop theme")
-for scheme in BreezeDark BreezeLight; do
-  system_asset "color-schemes/$scheme.colors" >/dev/null || required+=("$scheme color scheme")
-done
-if ((${#required[@]})); then
-  printf 'Missing required components:\n' >&2
-  printf '  %s\n' "${required[@]}" >&2
-  exit 1
-fi
 if ((CHECK)); then
-  printf 'Required components found.\n'
-  for cmd in rsvg-convert spectacle fc-list; do
-    command -v "$cmd" >/dev/null || printf 'Optional utility missing: %s\n' "$cmd"
-  done
+  check_requirements || exit 1
+  echo "Everything needed to install is there."
   exit 0
 fi
+check_requirements offer || exit 1
 
 ./build.sh
 D=$ALANOS_DATA
@@ -115,22 +102,30 @@ if ((LIGHT)); then ./setup/terminal-colors.sh --light; else ./setup/terminal-col
 [[ ! -f $ALANOS_CONFIG/systemd/user/alanos-dock.service ]] || ./setup/dock-colors.sh   # Crystal Dock in use
 ./setup/mangohud-log.sh undo   # earlier versions read the frame rate from MangoHud
 
+applied=0
 if ((LAYOUT)); then
   read -r -p "Replace ALL current panels with the Alan-OS layout? [y/N] " ok
-  if [[ $ok == [yY] ]]; then
-    systemctl --user restart plasma-plasmashell
-    ./setup/panels.sh --backup
-    for _ in {1..30}; do
-      alanos_qdbus org.kde.plasmashell /PlasmaShell >/dev/null 2>&1 && break
-      sleep 0.2
-    done
-    alanos_qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
-      "$(cat lookandfeel/org.alanos.desktop/contents/layouts/org.kde.plasma.desktop-layout.js)"
-    echo "Layout applied. Run ./install.sh --restore-panels to restore your original panels."
-  fi
-else
-  systemctl --user restart plasma-plasmashell
+  [[ $ok != [yY] ]] || applied=1
 fi
+systemctl --user restart plasma-plasmashell
+if ((applied || DOCK)); then
+  ./setup/panels.sh --backup
+  for _ in {1..30}; do
+    alanos_qdbus org.kde.plasmashell /PlasmaShell >/dev/null 2>&1 && break
+    sleep 0.2
+  done
+fi
+if ((applied)); then
+  alanos_qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
+    "$(cat lookandfeel/org.alanos.desktop/contents/layouts/org.kde.plasma.desktop-layout.js)"
+  echo "Layout applied. Run ./install.sh --restore-panels to restore your original panels."
+fi
+# the new layout comes with Plasma's dock. Crystal Dock takes its place if it's already in use or wanted.
+if ((applied && !DOCK)); then
+  if [[ -f $ALANOS_CONFIG/systemd/user/alanos-dock.service ]]; then DOCK=1
+  elif interactive && ask "Use Crystal Dock, which zooms on hover, instead of the Plasma dock?"; then DOCK=1; fi
+fi
+if ((DOCK)) && install_crystal_dock; then ./setup/crystal-dock.sh; fi
 echo "Alan-OS applied. Fonts and shortcuts fully take effect at next login."
 echo "Optional: setup/sysdisplay.sh puts a live system display on your right monitor."
 [[ -e /etc/modules-load.d/alanos-drivetemp.conf ]] ||

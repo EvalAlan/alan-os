@@ -28,10 +28,15 @@ git clone https://github.com/EvalAlan/alan-os.git && cd alan-os
 ./install.sh                  # build, install and apply, keeping your current panels
 ./install.sh --layout         # also rebuild the menu bars and dock after confirmation
 ./install.sh --light          # use Alan-OS Light
-./install.sh --check          # check requirements without installing
+./install.sh --dock           # also use Crystal Dock (installs it on Arch); replaces the bottom panel
+./install.sh --check          # list what is missing, without installing
 ./install.sh --restore-panels # restore the original panels and keep the theme installed
 ./install.sh --uninstall      # remove Alan-OS and restore prior settings
 ```
+
+The installer first lists any missing programs and the features that need them. On Arch-based systems it then
+offers to install them with pacman. Without the needed ones it stops; without the others it carries on.
+`--layout` also asks whether you want Crystal Dock, which comes from the AUR through paru or yay.
 
 Afterwards **Alan-OS** also appears in System Settings → Colors & Themes → Global Theme.
 Log out and back in for fonts and shortcuts.
@@ -160,8 +165,8 @@ Reload the script after editing those settings.
 Plasma's own dock can't zoom icons on hover, so Alan-OS can use Crystal Dock instead,
 styled to match (flat slate glass, teal dot for the active app, 48 → 84 px zoom):
 
-Install Crystal Dock for your distribution first. On Arch-based systems, `crystal-dock-git` is
-available from the AUR.
+On Arch-based systems, `./install.sh --dock` installs it from the AUR (`crystal-dock-git`, with paru or yay) and
+sets it up. Elsewhere, install Crystal Dock for your distribution first, then run:
 
 ```sh
 setup/crystal-dock.sh           # apply the config and start Crystal Dock in Plasma
