@@ -129,6 +129,32 @@ function arrangeWorkspace() {
         workspace.activeWindow = groups.preferredTerminal[0];
 }
 
+// Focus mode: the terminal maximized on the centre screen; unlike Arrange Workspace, never minimizes it.
+function bringTerminalForward() {
+    const outputs = Array.from(workspace.screens).sort((a, b) =>
+        a.geometry.x - b.geometry.x || a.geometry.y - b.geometry.y);
+    const configuredCenter = String(readConfig("CenterOutput", ""));
+    const center = outputs.find(output => output.name === configuredCenter) ||
+        outputs[Math.floor((outputs.length - 1) / 2)];
+    const windows = Array.from(workspace.stackingOrder).reverse().filter(window => window.normalWindow);
+    for (const role of ["preferredTerminal", "terminal"]) {
+        const window = windows.find(window => [window.desktopFileName, window.resourceClass].some(id =>
+            categories[role].some(pattern => matchesApp(
+                String(id).toLowerCase().split("/").pop().replace(/\.desktop$/, ""), pattern))));
+        if (!window)
+            continue;
+        window.minimized = false;
+        if (window.output !== center)
+            workspace.sendClientToScreen(window, center);
+        if (window.tile)
+            window.tile = null;
+        window.setMaximize(true, true);
+        workspace.activeWindow = window;
+        return;
+    }
+}
+
+registerShortcut("Alan-OS Bring Terminal Forward", "Alan-OS: Bring Terminal Forward", "", bringTerminalForward);
 registerShortcut("Alan-OS Arrange Workspace", "Alan-OS: Arrange Workspace", "Meta+Alt+Return", arrangeWorkspace);
 registerShortcut("Alan-OS Arrange Workspace Keypad", "Alan-OS: Arrange Workspace (keypad)",
     "Meta+Alt+Num+Enter", arrangeWorkspace);

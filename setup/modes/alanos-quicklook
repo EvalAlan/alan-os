@@ -1,0 +1,25 @@
+#!/bin/bash
+# Quick Look: preview one file on glass. Space or Esc closes it. Bound to Space in Dolphin by setup/modes.sh.
+set -euo pipefail
+file=${1:?usage: alanos-quicklook FILE}
+file=$(realpath -- "$file")
+[[ -e $file ]] || { notify-send -a Alan-OS "Quick Look" "That file is no longer there."; exit 1; }
+mime=$(file -b --mime-type -- "$file")
+case $mime in
+  image/*) kind=image ;;
+  application/pdf) kind=pdf ;;
+  video/*) kind=video ;;
+  audio/*) kind=audio ;;
+  text/*|application/json|application/xml|application/javascript|application/x-shellscript|application/toml|application/x-yaml) kind=text ;;
+  inode/x-empty|*) kind=other ;;
+esac
+text=
+if [[ $kind == text ]]; then
+  text=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/alanos-quicklook.XXXXXX"); trap 'rm -f "$text"' EXIT
+  head -c 300000 -- "$file" > "$text"   # a long log should open as fast as a note
+fi
+size=$(stat -c %s -- "$file")
+[[ -d $file ]] && size=-1
+export QML_XHR_ALLOW_FILE_READ=1
+qml=$(command -v qml6 || command -v qml-qt6 || echo /usr/lib/qt6/bin/qml)
+"$qml" --apptype widget "$(dirname "$0")/../quicklook/QuickLook.qml" -- "$kind" "$file" "$mime" "$size" "$text"

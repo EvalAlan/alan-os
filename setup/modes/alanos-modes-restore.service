@@ -1,0 +1,12 @@
+[Unit]
+Description=Put back what an Alan-OS mode left changed when the last session ended
+PartOf=graphical-session.target
+After=graphical-session.target plasma-plasmashell.service
+
+[Service]
+Type=oneshot
+ExecStart=@BIN@/alanos-mode restore
+ExecStart=-@BIN@/alanos-nightlight tick
+
+[Install]
+WantedBy=graphical-session.target

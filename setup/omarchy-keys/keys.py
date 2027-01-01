@@ -11,6 +11,7 @@ APPS = f"{HOME}/.local/share/applications"
 STATE = f"{HOME}/.local/state/alanos/keys-backup.json"
 KEYS_TXT = f"{HOME}/.local/share/alanos/keys.txt"
 BIN = f"{HOME}/.local/bin"
+MODES = f"{os.environ.get('XDG_DATA_HOME') or HOME + '/.local/share'}/alanos/bin"   # installed by setup/modes.sh
 
 # --- KDE actions: (component, component name, action, action name, keys, mode)
 # mode "set" replaces the action's keys; "add" keeps its existing keys too.
@@ -48,7 +49,7 @@ KDE = [
     ("ksmserver", "Session Management", "Lock Session", "Lock Session", ["Meta+Ctrl+L"], "add"),
     ("ksmserver", "Session Management", "Log Out", "Show Logout Screen", ["Meta+Escape"], "add"),
     ("plasmashell", "plasmashell", "show-on-mouse-pos", "Show Clipboard Items at Mouse Position", ["Meta+Ctrl+V"], "set"),
-    ("kwin", "KWin", "Toggle Night Color", "Suspend/Resume Night Light", ["Meta+Ctrl+N"], "add"),
+    ("kwin", "KWin", "Toggle Night Color", "Suspend/Resume Night Light", [], "set"),   # Alan-OS's own below follows the schedule
 ]
 
 # --- App launchers: (id, key, name, command). Picks the first installed app of each kind;
@@ -80,6 +81,8 @@ LAUNCH = [
     ("emoji", "Meta+Ctrl+E", "Emoji picker", "plasma-emojier"),
     ("keys", "Meta+Slash", "Show keyboard shortcuts", f"{BIN}/alanos-keys"),
     ("bar", "Meta+Shift+Space", "Toggle the menu bars", f"{BIN}/alanos-toggle-bar"),
+    ("nightlight", "Meta+Ctrl+N", "Night Light now / off until sunset", f"{MODES}/alanos-nightlight toggle"),
+    ("focus", "Meta+Ctrl+D", "Focus mode", f"{MODES}/alanos-focus"),
     ("idle", "Meta+Ctrl+I", "Toggle stay awake", f"{BIN}/alanos-toggle-idle"),
 ]
 

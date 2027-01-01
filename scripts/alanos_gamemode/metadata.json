@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Id": "alanos_gamemode",
+        "Name": "Alan-OS Game Mode",
+        "Description": "While a Steam game runs: Performance profile, no notifications, no wallpaper changes",
+        "Icon": "input-gaming",
+        "License": "GPL-3.0-or-later",
+        "EnabledByDefault": false
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

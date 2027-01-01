@@ -70,6 +70,7 @@ cfg kwinrc Plugins alanos_workspaceEnabled true
 install -D -m 755 setup/qt-dbus "$D/alanos/bin/qt-dbus"
 install -D -m 755 setup/alanos-software "$D/alanos/bin/alanos-software"
 python3 -I setup/logo.py
+./setup/modes.sh install   # Night Light, Focus and Game modes, wallpaper accent, Quick Look
 echo "Installed theme, colours, Global Theme, window decoration, effects and widgets."
 
 if ((LIGHT)); then ID=AlanOSLight; LNF=org.alanos.light.desktop; ICONS=breeze

@@ -1,0 +1,7 @@
+[Unit]
+Description=Take the accent colour from the wallpaper
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=@BIN@/alanos-accent update

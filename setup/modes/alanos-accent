@@ -1,0 +1,62 @@
+#!/bin/bash
+# An accent colour taken from the wallpaper.  alanos-accent on|off|status|update
+# The main screen's wallpaper gives the hue; saturation and lightness are fixed, so text on the
+# accent stays readable. alanos-accent.path runs "update" when the wallpaper or colour scheme changes.
+set -euo pipefail
+state=${XDG_STATE_HOME:-$HOME/.local/state}/alanos/accent
+qdbus=${ALANOS_QDBUS:-$(dirname "$0")/qt-dbus}
+scheme() { kreadconfig6 --file kdeglobals --group General --key ColorScheme; }
+
+wallpaper() {
+  local f
+  f=$("$qdbus" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript '
+    var d = desktopForScreen(0);
+    if (d && d.wallpaperPlugin == "org.kde.image") {
+      d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
+      print(d.readConfig("Image"));
+    }') || return 1
+  f=${f#file://}; printf '%b' "${f//%/\\x}"
+}
+
+accent() {   # image  saturation  lightness -> #rrggbb, from the hue the colourful parts share
+  local im=magick; command -v magick >/dev/null || im=convert
+  "$im" "$1[0]" -resize 64x64\! -colorspace sRGB -depth 8 rgb:- | python3 -I -c '
+import colorsys, sys
+data, s, l = sys.stdin.buffer.read(), float(sys.argv[1]), float(sys.argv[2])
+bins = [0.0] * 36
+for i in range(0, len(data) - 2, 3):
+    h, light, sat = colorsys.rgb_to_hls(*(c / 255 for c in data[i:i + 3]))
+    bins[int(h * 36) % 36] += sat * (1 - abs(2 * light - 1))      # greys, black and white say nothing
+best = max(range(36), key=lambda i: bins[i - 1] + 2 * bins[i] + bins[(i + 1) % 36])
+if sum(bins) < len(data) / 3 * 0.02:
+    sys.exit(3)                                                   # a grey picture: no hue to take
+print("#%02x%02x%02x" % tuple(round(c * 255) for c in colorsys.hls_to_rgb((best + 0.5) / 36, l, s)))' "$2" "$3"
+}
+
+plain() {   # the scheme's own accent; Plasma skips a scheme it thinks is already set
+  local id own=1 conf=${XDG_CONFIG_HOME:-$HOME/.config}/kdeglobals; id=$(scheme); [[ $id == AlanOS* ]] || return 0
+  grep -q '^ColorScheme=' "$conf" 2>/dev/null || own=0    # the Global Theme's default: keep it that way
+  kwriteconfig6 --file kdeglobals --group General --key ColorScheme ""
+  plasma-apply-colorscheme "$id" >/dev/null
+  ((own)) || sed -i '/^ColorScheme=/d' "$conf"
+}
+
+case ${1:-} in
+  on)
+    mkdir -p "${state%/*}"; echo new > "$state"
+    "$0" update
+    systemctl --user enable -q --now alanos-accent.path ;;
+  off)
+    systemctl --user disable -q --now alanos-accent.path 2>/dev/null || true
+    [[ -f $state ]] || exit 0
+    rm -f "$state"; plain ;;
+  status) [[ -f $state ]] && echo on || echo off ;;
+  update)
+    [[ -f $state ]] || exit 0
+    id=$(scheme); f=$(wallpaper) || exit 0
+    case $id in AlanOS) s=0.55 l=0.56 ;; AlanOSLight) s=0.60 l=0.36 ;; *) exit 0 ;; esac
+    [[ -f $f && "$id $f" != "$(cat "$state")" ]] || exit 0
+    if c=$(accent "$f" "$s" "$l"); then plasma-apply-colorscheme --accent-color "$c" >/dev/null; else plain; fi
+    echo "$id $f" > "$state" ;;
+  *) echo "usage: alanos-accent on|off|status|update" >&2; exit 2 ;;
+esac

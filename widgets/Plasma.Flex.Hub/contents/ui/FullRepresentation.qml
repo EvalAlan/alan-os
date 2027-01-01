@@ -54,6 +54,17 @@ Item {
         }
     }
 
+    // Night Light's schedule and warmth (Alan-OS, setup/modes/alanos-nightlight)
+    Lib.NightSchedule { id: nightSchedule; active: root.visible }
+    Lib.WarmthRow {
+        id: warmthRow
+        schedule: nightSchedule
+        visible: nightSchedule.available && !sideBarEnabled && page === ""
+        x: spacing; width: defaultWidth - spacing * 2
+        y: leftPanel.height + spacing
+    }
+    onFooter_heightChanged: updateHeight()
+
     // ─── Constantes de texto ──────────────────────────────────────────────────
     TextConstants {
         id: textConstants
@@ -73,7 +84,7 @@ Item {
     property bool sideBarEnabled: false
     property int widthFactor: Kirigami.Units.gridUnit * 4
     property int heightFactor: Kirigami.Units.gridUnit * 4
-    property int footer_height: 32
+    property int footer_height: 32 + (nightSchedule.available ? warmthRow.height : 0)
     property int spacing: Kirigami.Units.gridUnit / 2
     property int factorX: spacing + widthFactor
     property int factorY: spacing + heightFactor

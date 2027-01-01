@@ -1,0 +1,9 @@
+#!/bin/bash
+# Focus mode on or off (Super+Ctrl+D, and the Alan-OS menu).  alanos-focus [toggle|status]
+unit=alanos-focus.service
+on() { systemctl --user -q is-active "$unit"; }
+case ${1:-toggle} in
+  status) on && echo on || echo off ;;
+  toggle) if on; then systemctl --user stop "$unit"; else systemctl --user start "$unit"; fi ;;
+  *) echo "usage: alanos-focus [toggle|status]" >&2; exit 2 ;;
+esac

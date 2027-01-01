@@ -25,6 +25,10 @@ PlasmoidItem {
     readonly property string resumeRotationCommand: "systemctl --user enable --now wallpaper-span.timer"
     // installed by the optional setup/omarchy-keys.sh
     readonly property string keysStatusCommand: "sh -c 'test -x \"$HOME/.local/bin/alanos-keys\"'"
+    // installed by setup/modes.sh: "focus:on accent:off"
+    readonly property string modesStatusCommand: "sh -c 'b=\"${XDG_DATA_HOME:-$HOME/.local/share}/alanos/bin\"; "
+        + "[ -x \"$b/alanos-focus\" ] && echo \"focus:$(\"$b/alanos-focus\" status) accent:$(\"$b/alanos-accent\" status)\"'"
+    property string modes: ""
     property bool keysAvailable: false
     property bool wallpaperAvailable: false
     property bool rotationAvailable: false
@@ -43,6 +47,8 @@ PlasmoidItem {
                 root.rotationEnabled = root.rotationAvailable && result[1] !== "disabled";
             } else if (source === root.keysStatusCommand) {
                 root.keysAvailable = data["exit code"] === 0;
+            } else if (source === root.modesStatusCommand) {
+                root.modes = (data.stdout || "").trim();
             } else if (source === root.pauseRotationCommand || source === root.resumeRotationCommand) {
                 Qt.callLater(root.refreshWallpaperStatus);
                 if (data["exit code"] !== 0)
@@ -60,7 +66,8 @@ PlasmoidItem {
             + "if [ -x \"$helper\" ]; then exec \"$helper\" \"$@\"; fi; exec qdbus6 \"$@\"' alanos " + args)
     }
     function refreshWallpaperStatus() { act(wallpaperStatusCommand) }
-    function refreshStatus() { refreshWallpaperStatus(); act(keysStatusCommand) }
+    function refreshStatus() { refreshWallpaperStatus(); act(keysStatusCommand); act(modesStatusCommand) }
+    function mode(command) { act("sh -c 'exec \"${XDG_DATA_HOME:-$HOME/.local/share}/alanos/bin/\"" + command + "'") }
     Component.onCompleted: refreshStatus()
 
     fullRepresentation: MouseArea {
@@ -110,6 +117,12 @@ PlasmoidItem {
                 icon: "preferences-system-windows"
                 onClicked: root.dbus("org.kde.KWin /component/kwin invokeShortcut 'Alan-OS Arrange Workspace'")
             }
+            PlasmaExtras.MenuItem {
+                text: root.modes.includes("focus:on") ? "End Focus Mode" : "Focus Mode"
+                icon: "notifications-disabled"
+                visible: root.modes !== ""
+                onClicked: root.mode("alanos-focus")
+            }
             PlasmaExtras.MenuItem { text: "Keyboard Shortcuts"; icon: "preferences-desktop-keyboard-shortcut"
                 visible: root.keysAvailable
                 onClicked: root.act("sh -c 'exec \"$HOME/.local/bin/alanos-keys\"'") }
@@ -125,6 +138,12 @@ PlasmoidItem {
                 icon: root.rotationEnabled ? "media-playback-pause" : "media-playback-start"
                 visible: root.wallpaperAvailable && root.rotationAvailable
                 onClicked: root.act(root.rotationEnabled ? root.pauseRotationCommand : root.resumeRotationCommand)
+            }
+            PlasmaExtras.MenuItem {
+                text: root.modes.includes("accent:on") ? "Use the Teal Accent" : "Accent Color from Wallpaper"
+                icon: "preferences-desktop-color"
+                visible: root.modes !== ""
+                onClicked: root.mode(root.modes.includes("accent:on") ? "alanos-accent off" : "alanos-accent on")
             }
             PlasmaExtras.MenuItem { separator: true }
             PlasmaExtras.MenuItem { text: "Force Quit a Window…"; icon: "process-stop"

@@ -44,6 +44,9 @@ fi
 echo "- lock screen: back to Plasma's own (from the next login)"
 run setup/lockscreen.sh remove
 
+echo "- Night Light, Focus and Game modes, wallpaper accent, Quick Look"
+run setup/modes.sh undo
+
 echo "- terminal colours"
 run setup/terminal-colors.sh undo
 
@@ -134,6 +137,7 @@ run systemctl --user restart plasma-krunner
 run alanos_qdbus org.kde.KWin /Scripting unloadScript alanos_workspace
 run alanos_qdbus org.kde.KWin /Scripting unloadScript alanos_dockrecovery
 run alanos_qdbus org.kde.KWin /Scripting unloadScript alanos_framerate
+run alanos_qdbus org.kde.KWin /Scripting unloadScript alanos_gamemode
 run alanos_qdbus org.kde.KWin /KWin reconfigure
 
 cat <<EOF

@@ -1,0 +1,10 @@
+[Unit]
+Description=Watch for a new wallpaper or colour scheme (Alan-OS wallpaper accent)
+PartOf=graphical-session.target
+
+[Path]
+PathChanged=@CONFIG@/plasma-org.kde.plasma.desktop-appletsrc
+PathChanged=@CONFIG@/kdeglobals
+
+[Install]
+WantedBy=graphical-session.target

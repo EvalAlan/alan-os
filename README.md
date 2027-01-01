@@ -72,12 +72,34 @@ To use your own logo, save it as `~/.config/alanos/logo.png` or `logo.svg`, then
 | `src/aurorae.py` | window decoration: title bar in the window colour, soft shadow, red/amber/green buttons on the left |
 | `lookandfeel/*/contents/splash` | startup splash: logo on slate with a thin progress bar |
 | `effects/alanos_dockzoom` | KWin effect: apps grow out of the dock when they open, quick shrink-and-fade on close (replaces Scale) |
+| `setup/modes.sh`, `setup/modes/` | Night Light, Focus mode, Game mode, wallpaper accent and Quick Look (below); `setup/modes.sh undo` removes them |
 | `setup/logo.py` | installs the chosen branding for the menu, splash, and icon theme |
 | `setup/lib.sh`, `setup/uninstall.sh` | every setting Alan-OS changes is remembered first, so uninstall can put it back |
 | `build.sh` | generates `build/` (Plasma theme `AlanOS`, colour scheme `AlanOS`) from the system Breeze files |
 | `lookandfeel/org.alanos.desktop` | Global Theme: defaults + panel layout (`contents/layouts/…-layout.js`) |
 | `setup/kwin-and-desktop.sh` | animations 25% faster, blur, rounded corners, genie minimise, shake cursor, hot corner, centred windows, Inter, Spotlight search, macOS screenshot keys |
 | `widgets/` | bundled widgets: Alan-OS menu (one-colour distro logo + Apple-style system menu), window title (patched for Plasma 6.8, see `windowtitle-plasma-6.8.patch`), Launchpad, separator, Flex Hub |
+
+## Night Light, Focus, Game mode and Quick Look
+
+- **Night Light** warms the screen from sunset to sunrise. The Control Centre shows when it starts, and has a warmth
+  slider. Its tile (or Super+Ctrl+N) warms the screen now, until sunrise; at night it turns Night Light off until
+  the next sunset. Click again to go back to the schedule. Alan-OS sets 3400 K unless you've chosen a warmth yourself.
+  The times come from your location; to type them in, use System Settings.
+  If the desktop stutters for a second or two as it fades in or out, run
+  `kscreen-doctor output.NAME.colorPowerTradeoff.preferAccuracy` for each monitor (`kscreen-doctor -o` lists them).
+- **Focus mode** (the logo menu, or Super+Ctrl+D) silences notifications, hides the menu bars, brings your terminal
+  forward and dims the other screens to 30%. Do it again to put everything back.
+- **Game mode** starts by itself with a Steam game: Performance power profile, no notifications, no wallpaper
+  rotation (`wallpaper-span.timer`, if you have it). If a `llama-server` router has a model loaded, it offers to unload it.
+  To turn it off, disable Alan-OS Game Mode under KWin Scripts in System Settings.
+- **Accent Color from Wallpaper** (the logo menu, off by default) recolours selections and buttons to match the main
+  screen's wallpaper. The dock and System Display stay teal.
+- **Quick Look**: press Space on a file in Dolphin to preview pictures, PDFs, text, video and sound. Space or Esc
+  closes it. Selection mode, which used Space, is still in Dolphin's menu. PDFs need Qt PDF and video needs Qt Multimedia.
+  The installer leaves Space alone if you've already changed either shortcut.
+
+Super+Ctrl shortcuts come with the optional Omarchy-style shortcuts.
 
 ## Undo
 

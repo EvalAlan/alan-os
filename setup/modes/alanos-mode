@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+"""Alan-OS Focus and Game modes.
+
+  alanos-mode focus     silence notifications, hide the menu bars, bring the terminal forward and dim the
+                        other screens, until stopped (alanos-focus.service; alanos-focus toggles it)
+  alanos-mode game      the D-Bus service org.alanos.GameMode: while a Steam game runs, use the
+                        Performance profile, silence notifications and pause wallpaper rotation
+  alanos-mode restore   put back what a mode left changed (at login); restore-focus: only Focus's
+
+Notifications and the power profile are held, not set: Plasma and the power daemon let go by
+themselves if this program ends. What can't be held is written to $XDG_STATE_HOME/alanos/<mode>.json first.
+"""
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+import urllib.request
+
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "alanos")
+DIM = 30                # percent, the other screens in Focus mode
+GONE_SECONDS = 15       # a launcher may close this long before its game opens
+IDLE_SECONDS = 60
+ROTATION = "wallpaper-span.timer"
+AI_SERVERS = ("http://127.0.0.1:8080", "http://127.0.0.1:8081")
+NAME, PATH = "org.alanos.GameMode", "/org/alanos/GameMode"
+XML = f"""<node><interface name="{NAME}">
+  <method name="Window"><arg type="s" name="pid" direction="in"/></method>
+</interface></node>"""
+
+
+def log(what, error):
+    print(f"alanos-mode: {what}: {error}", file=sys.stderr)
+
+
+def attempt(what, function, *args):
+    """One step failing must not stop the others."""
+    try:
+        return function(*args)
+    except Exception as e:
+        log(what, e)
+        return None
+
+
+def run(*cmd):
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
+    if r.returncode:
+        raise RuntimeError(r.stderr.strip() or f"{cmd[0]} failed")
+    return r.stdout
+
+
+# ---- remembered changes
+def save(mode, data):
+    os.makedirs(STATE, exist_ok=True)
+    tmp = f"{STATE}/{mode}.json.new"
+    with open(tmp, "w") as f:
+        json.dump(data, f)
+    os.replace(tmp, f"{STATE}/{mode}.json")
+
+
+def load(mode):
+    try:
+        with open(f"{STATE}/{mode}.json") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def forget(mode):
+    try:
+        os.remove(f"{STATE}/{mode}.json")
+    except FileNotFoundError:
+        pass
+
+
+# ---- screens
+def side_screens(outputs, center):
+    """{name: brightness %} of every screen but the centre one: the named one, or else the primary."""
+    on = [o for o in outputs if o.get("enabled") and o.get("connected", True)]
+    if center not in [o["name"] for o in on]:
+        center = min(on, key=lambda o: o.get("priority") or 99)["name"] if on else ""
+    return {o["name"]: round(o["brightness"] * 100) for o in on
+            if o["name"] != center and isinstance(o.get("brightness"), (int, float))}
+
+
+def outputs():
+    return json.loads(run("kscreen-doctor", "-j"))["outputs"]
+
+
+def set_brightness(levels):
+    for name, percent in levels.items():   # one at a time: one unplugged screen must not stop the rest
+        attempt(f"brightness of {name}", run, "kscreen-doctor", f"output.{name}.brightness.{percent}")
+
+
+# ---- Plasma
+def plasma(script):
+    return run("busctl", "--user", "--json=short", "call", "org.kde.plasmashell", "/PlasmaShell",
+               "org.kde.PlasmaShell", "evaluateScript", "s", script)
+
+
+def visible_bars():
+    out = json.loads(plasma('print(JSON.stringify(panels().filter(function (p) {'
+                            ' return p.location == "top" && p.hiding == "none"; }).map(function (p) { return p.id; })));'))
+    return json.loads(out["data"][0])
+
+
+def set_bars(ids, hiding):
+    plasma(f'{json.dumps(ids)}.forEach(function (i) {{ var p = panelById(i); if (p) p.hiding = "{hiding}"; }});')
+
+
+def shortcut(name):
+    run("busctl", "--user", "call", "org.kde.kglobalaccel", "/component/kwin",
+        "org.kde.kglobalaccel.Component", "invokeShortcut", "s", name)
+
+
+# ---- held by this program's own bus connection
+def silence(bus, why):
+    from gi.repository import Gio, GLib
+    return bus.call_sync("org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications",
+                         "Inhibit", GLib.Variant("(ssa{sv})", ("systemsettings", why, {})), None,
+                         Gio.DBusCallFlags.NONE, 5000, None).unpack()[0]
+
+
+def unsilence(bus, cookie):
+    from gi.repository import Gio, GLib
+    bus.call_sync("org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications",
+                  "UnInhibit", GLib.Variant("(u)", (cookie,)), None, Gio.DBusCallFlags.NONE, 5000, None)
+
+
+def power(system, method, signature, *args):
+    from gi.repository import Gio, GLib
+    r = system.call_sync("net.hadess.PowerProfiles", "/net/hadess/PowerProfiles", "net.hadess.PowerProfiles", method,
+                         GLib.Variant(signature, args), None, Gio.DBusCallFlags.NONE, 5000, None).unpack()
+    return r[0] if r else None
+
+
+# ---- Focus
+def focus_start():
+    center = run("kreadconfig6", "--file", "kwinrc", "--group", "Script-alanos_workspace", "--key", "CenterOutput").strip()
+    before = {"brightness": side_screens(attempt("screens", outputs) or [], center),
+              "bars": attempt("menu bars", visible_bars) or []}
+    save("focus", before)
+    attempt("menu bars", set_bars, before["bars"], "autohide")
+    attempt("terminal", shortcut, "Alan-OS Bring Terminal Forward")
+    set_brightness({n: min(DIM, b) for n, b in before["brightness"].items()})
+
+
+def focus_restore():
+    before = load("focus")
+    if not before:
+        return
+    attempt("menu bars", set_bars, before.get("bars", []), "none")
+    set_brightness(before.get("brightness", {}))
+    forget("focus")
+
+
+def focus():
+    from gi.repository import Gio, GLib
+    focus_restore()   # left over from a crash: don't take dimmed for normal
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    loop = GLib.MainLoop()
+    for s in (signal.SIGTERM, signal.SIGINT):
+        GLib.unix_signal_add(GLib.PRIORITY_HIGH, s, loop.quit)
+    attempt("notifications", silence, bus, "Focus mode")
+    focus_start()
+    loop.run()
+    focus_restore()
+
+
+# ---- Game
+def steam_game(pid, proc="/proc"):
+    """Steam's games (Proton's too) inherit SteamGameId; the Steam client has none."""
+    try:
+        with open(f"{proc}/{int(pid)}/environ", "rb") as f:
+            env = dict(v.split(b"=", 1) for v in f.read().split(b"\0") if b"=" in v)
+    except (OSError, ValueError):
+        return False
+    return any(env.get(k, b"0") not in (b"", b"0") for k in (b"SteamGameId", b"SteamAppId"))
+
+
+class Games:
+    """Which game processes are running; says when a game starts and, after a pause, when it's over."""
+
+    def __init__(self, start, stop, is_game=steam_game):
+        self.start, self.stop, self.is_game = start, stop, is_game
+        self.pids, self.active, self.seen = set(), False, 0
+
+    def window(self, pid, now):
+        if self.is_game(pid):
+            self.pids.add(pid)
+            self.seen = now
+            if not self.active:
+                self.active = True
+                self.start()
+
+    def check(self, now):
+        self.pids = {p for p in self.pids if self.is_game(p)}
+        if self.pids:
+            self.seen = now
+        elif self.active and now - self.seen >= GONE_SECONDS:
+            self.active = False
+            self.stop()
+
+
+def loaded_model():
+    """(server, name) of a loaded model on a llama-server that can unload it, or None."""
+    for base in AI_SERVERS:
+        try:
+            with urllib.request.urlopen(base + "/models", timeout=1) as r:
+                for m in json.load(r).get("data", []):
+                    if (m.get("status") or {}).get("value") == "loaded":
+                        return base, m["id"]
+        except (OSError, ValueError, KeyError, AttributeError):
+            continue
+    return None
+
+
+def unload(base, name):
+    request = urllib.request.Request(base + "/models/unload", json.dumps({"model": name}).encode(),
+                                     {"Content-Type": "application/json"})
+    urllib.request.urlopen(request, timeout=10).close()
+
+
+def game_restore():
+    if load("game").get("rotation"):
+        run("systemctl", "--user", "start", ROTATION)
+    forget("game")
+
+
+def game():
+    from gi.repository import Gio, GLib
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    loop, held, offer = GLib.MainLoop(), {}, {}
+    idle_since = [time.monotonic()]
+    attempt("after the last game", game_restore)
+
+    def notify(summary, body, actions, urgency):
+        return bus.call_sync("org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications",
+                             "Notify", GLib.Variant("(susssasa{sv}i)", ("Alan-OS", 0, "input-gaming", summary, body, actions,
+                                                                     {"urgency": GLib.Variant("y", urgency)}, 20000)),
+                             None, Gio.DBusCallFlags.NONE, 5000, None).unpack()[0]
+
+    def close_offer():
+        if "id" in offer:
+            attempt("offer", lambda: bus.call_sync(
+                "org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications",
+                "CloseNotification", GLib.Variant("(u)", (offer.pop("id"),)), None, Gio.DBusCallFlags.NONE, 5000, None))
+        return False
+
+    def on_action(conn, sender, path, iface, name, params):
+        if params.unpack() == (offer.get("id"), "unload"):
+            attempt("unload the AI model", unload, *offer["model"])
+            close_offer()
+
+    def start():
+        system = held["system"] = attempt("power daemon", Gio.bus_get_sync, Gio.BusType.SYSTEM, None)
+        held["power"] = attempt("power profile", power, system, "HoldProfile", "(sss)",
+                                "performance", "Playing a game", "org.alanos.GameMode")
+        held["quiet"] = attempt("notifications", silence, bus, "Game mode")
+        if subprocess.run(["systemctl", "--user", "-q", "is-active", ROTATION]).returncode == 0:
+            save("game", {"rotation": True})
+            attempt("wallpaper rotation", run, "systemctl", "--user", "stop", ROTATION)
+        model = attempt("AI model", loaded_model)
+        if model:   # critical, so it shows although notifications are silenced; taken away after 20 s
+            offer["model"] = model
+            offer["id"] = attempt("offer", notify, "A local AI model is using graphics memory",
+                                  f"{model[1]} is loaded. Unload it for this game?", ["unload", "Unload"], 2)
+            if offer["id"] is None:
+                del offer["id"]
+            GLib.timeout_add_seconds(20, close_offer)
+
+    def stop():
+        close_offer()
+        if held.get("power") is not None:
+            attempt("power profile", power, held["system"], "ReleaseProfile", "(u)", held["power"])
+        if held.get("quiet") is not None:
+            attempt("notifications", unsilence, bus, held["quiet"])
+        held.clear()
+        attempt("wallpaper rotation", game_restore)
+
+    games = Games(start, stop)
+
+    def on_call(conn, sender, path, iface, method, params, invocation):
+        invocation.return_value(None)
+        games.window(params.unpack()[0], time.monotonic())
+        idle_since[0] = time.monotonic()
+
+    def check():
+        now = time.monotonic()
+        games.check(now)
+        if games.active:
+            idle_since[0] = now
+        elif now - idle_since[0] > IDLE_SECONDS:
+            loop.quit()
+            return False
+        return True
+
+    bus.signal_subscribe("org.freedesktop.Notifications", "org.freedesktop.Notifications", "ActionInvoked",
+                         "/org/freedesktop/Notifications", None, Gio.DBusSignalFlags.NONE, on_action)
+    bus.register_object(PATH, Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0], on_call, None, None)
+    Gio.bus_own_name_on_connection(bus, NAME, Gio.BusNameOwnerFlags.NONE, None, lambda *a: loop.quit())
+    for s in (signal.SIGTERM, signal.SIGINT):
+        GLib.unix_signal_add(GLib.PRIORITY_HIGH, s, loop.quit)
+    GLib.timeout_add_seconds(3, check)
+    loop.run()
+    if games.active:
+        stop()
+
+
+def main(args):
+    if args == ["focus"]:
+        focus()
+    elif args == ["game"]:
+        game()
+    elif args == ["restore"]:
+        attempt("Focus mode", focus_restore)
+        attempt("Game mode", game_restore)
+    elif args == ["restore-focus"]:
+        focus_restore()
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Night Light on a schedule, with a Mac-like "on until sunrise" / "off until sunset".
+
+  alanos-nightlight toggle      by day: warm now, until sunrise. At night: off until sunset. Again: cancel.
+  alanos-nightlight warmth N    the night temperature in kelvin (2000-6000)
+  alanos-nightlight status      one line of JSON for the Control Centre
+  alanos-nightlight tick        end an override that is over, or set the timer again (login, timer)
+
+KWin does the schedule and the tint. An override changes KWin's settings and remembers when to put
+them back, in $XDG_STATE_HOME/alanos/nightlight ("on <unix time>" or "off <unix time>").
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "alanos", "nightlight")
+UNIT = "alanos-nightlight-tick"
+DEFAULT, COOLEST, WARMEST = 3400, 6000, 2000
+UNKNOWN_SECONDS = 12 * 3600   # override length when KWin knows no sunset or sunrise
+
+
+def run(*cmd):
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+
+
+def setting(key, default=""):
+    return run("kreadconfig6", "--file", "kwinrc", "--group", "NightColor", "--key", key, "--default", default).stdout.strip()
+
+
+def change(key, value):   # --notify: KWin picks it up at once
+    r = run("kwriteconfig6", "--notify", "--file", "kwinrc", "--group", "NightColor", "--key", key, str(value))
+    if r.returncode:
+        raise RuntimeError(r.stderr.strip() or "Could not save the Night Light setting")
+
+
+def kwin():
+    """KWin's Night Light properties, or {} if it isn't answering."""
+    r = run("busctl", "--user", "--json=short", "call", "org.kde.KWin.NightLight", "/org/kde/KWin/NightLight",
+            "org.freedesktop.DBus.Properties", "GetAll", "s", "org.kde.KWin.NightLight")
+    try:
+        return {k: v["data"] for k, v in json.loads(r.stdout)["data"][0].items()}
+    except (ValueError, KeyError, IndexError):
+        return {}
+
+
+def override():
+    """("on" or "off", when it ends), or None."""
+    try:
+        with open(STATE) as f:
+            kind, until = f.read().split()
+        return (kind, int(until)) if kind in ("on", "off") else None
+    except (OSError, ValueError):
+        return None
+
+
+def warmth():
+    try:
+        return int(setting("NightTemperature", "4500"))
+    except ValueError:
+        return 4500
+
+
+def next_change(k, now):
+    """(start, end) of the next sunrise or sunset change, or None."""
+    start = int(k.get("scheduledTransitionDateTime") or 0)
+    if start <= now:
+        return None
+    return start, start + int(k.get("scheduledTransitionDuration") or 0) // 1000
+
+
+def stop_timer():
+    run("systemctl", "--user", "stop", UNIT + ".timer")
+
+
+def start_timer(until):
+    stop_timer()
+    run("systemd-run", "--user", "--collect", "--unit=" + UNIT, f"--on-calendar=@{until}",
+        "--timer-property=AccuracySec=5s", os.path.abspath(__file__), "tick")
+
+
+def cancel():
+    """Back to the schedule."""
+    change("Mode", "DarkLight")
+    change("Active", "true")
+    try:
+        os.remove(STATE)
+    except FileNotFoundError:
+        pass
+    stop_timer()
+
+
+def begin(kind, until):
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    with open(STATE, "w") as f:   # first, so a failure below still gets undone
+        f.write(f"{kind} {until}\n")
+    if kind == "on":
+        change("Mode", "Constant")
+        change("Active", "true")
+    else:
+        change("Active", "false")
+    start_timer(until)
+
+
+def toggle(now):
+    o = override()
+    if o:
+        cancel()
+        return
+    if setting("Active", "false") != "true":   # Night Light was off altogether
+        cancel()
+        for _ in range(20):                    # KWin needs a moment to work out the schedule
+            if kwin().get("scheduledTransitionDateTime"):
+                break
+            time.sleep(0.1)
+        if not kwin().get("daylight", True):
+            return                             # already night: the schedule warms the screen now
+    k = kwin()
+    change_ = next_change(k, now)
+    until = change_[1] if change_ else int(now) + UNKNOWN_SECONDS
+    begin("on" if k.get("daylight", True) else "off", until)
+
+
+def tick(now):
+    o = override()
+    if not o:
+        return
+    if o[1] <= now:
+        cancel()
+    else:
+        start_timer(o[1])
+
+
+def clock(t):
+    return time.strftime("%I:%M %p", time.localtime(t)).lstrip("0")
+
+
+def status(now):
+    o, k = override(), kwin()
+    on = setting("Active", "false") == "true"
+    if o:
+        warm, text = o[0] == "on", "On until sunrise" if o[0] == "on" else "Off until sunset"
+    elif not on:
+        warm, text = False, "Off"
+    else:
+        warm, c = not k.get("daylight", True), next_change(k, now)
+        if c:
+            text = ("On until " if warm else "Starts at ") + clock(c[0])
+        else:
+            text = "On" if warm else "On a schedule"
+    return {"warm": warm, "text": text, "warmth": warmth()}
+
+
+def main(args):
+    cmd = args[0] if args else "status"
+    if cmd == "toggle":
+        toggle(time.time())
+    elif cmd == "tick":
+        tick(time.time())
+    elif cmd == "warmth" and len(args) == 2:
+        change("NightTemperature", max(WARMEST, min(COOLEST, int(args[1]))))
+    elif cmd != "status":
+        sys.exit(__doc__)
+    print(json.dumps(status(time.time())))
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as e:
+        sys.exit(f"alanos-nightlight: {e}")
