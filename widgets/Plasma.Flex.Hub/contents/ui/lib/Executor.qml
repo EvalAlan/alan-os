@@ -55,7 +55,4 @@ Item {
             executable.exec(command)
         }
     }
-    Component.onCompleted: {
-        execute.connect(onExecute)
-    }
 }

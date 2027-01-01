@@ -23,6 +23,9 @@ PlasmoidItem {
         + "exec \"$span\" next'"
     readonly property string pauseRotationCommand: "systemctl --user disable --now wallpaper-span.timer"
     readonly property string resumeRotationCommand: "systemctl --user enable --now wallpaper-span.timer"
+    // installed by the optional setup/omarchy-keys.sh
+    readonly property string keysStatusCommand: "sh -c 'test -x \"$HOME/.local/bin/alanos-keys\"'"
+    property bool keysAvailable: false
     property bool wallpaperAvailable: false
     property bool rotationAvailable: false
     property bool rotationEnabled: false
@@ -38,6 +41,8 @@ PlasmoidItem {
                 root.wallpaperAvailable = result[0] === "available";
                 root.rotationAvailable = ["enabled", "enabled-runtime", "disabled"].includes(result[1]);
                 root.rotationEnabled = root.rotationAvailable && result[1] !== "disabled";
+            } else if (source === root.keysStatusCommand) {
+                root.keysAvailable = data["exit code"] === 0;
             } else if (source === root.pauseRotationCommand || source === root.resumeRotationCommand) {
                 Qt.callLater(root.refreshWallpaperStatus);
                 if (data["exit code"] !== 0)
@@ -55,7 +60,8 @@ PlasmoidItem {
             + "if [ -x \"$helper\" ]; then exec \"$helper\" \"$@\"; fi; exec qdbus6 \"$@\"' alanos " + args)
     }
     function refreshWallpaperStatus() { act(wallpaperStatusCommand) }
-    Component.onCompleted: refreshWallpaperStatus()
+    function refreshStatus() { refreshWallpaperStatus(); act(keysStatusCommand) }
+    Component.onCompleted: refreshStatus()
 
     fullRepresentation: MouseArea {
         id: button
@@ -63,7 +69,7 @@ PlasmoidItem {
         Layout.preferredWidth: height * 1.25
         hoverEnabled: true
         onPressed: {
-            root.refreshWallpaperStatus();
+            root.refreshStatus();
             menu.openRelative();
         }
 
@@ -98,12 +104,15 @@ PlasmoidItem {
             PlasmaExtras.MenuItem { text: "System Settings…"; icon: "systemsettings"
                 onClicked: root.act("systemsettings") }
             PlasmaExtras.MenuItem { text: "Software…"; icon: "system-software-install"
-                onClicked: root.act("sh -c 'command -v cachyos-pi >/dev/null && exec cachyos-pi; command -v plasma-discover >/dev/null && exec plasma-discover; exec systemsettings'") }
+                onClicked: root.act("sh -c 'exec \"${XDG_DATA_HOME:-$HOME/.local/share}/alanos/bin/alanos-software\"'") }
             PlasmaExtras.MenuItem {
                 text: "Arrange Workspace"
                 icon: "preferences-system-windows"
                 onClicked: root.dbus("org.kde.KWin /component/kwin invokeShortcut 'Alan-OS Arrange Workspace'")
             }
+            PlasmaExtras.MenuItem { text: "Keyboard Shortcuts"; icon: "preferences-desktop-keyboard-shortcut"
+                visible: root.keysAvailable
+                onClicked: root.act("sh -c 'exec \"$HOME/.local/bin/alanos-keys\"'") }
             PlasmaExtras.MenuItem { separator: true; visible: root.wallpaperAvailable }
             PlasmaExtras.MenuItem {
                 text: "Next Wallpaper"
@@ -112,13 +121,13 @@ PlasmoidItem {
                 onClicked: root.act(root.nextWallpaperCommand)
             }
             PlasmaExtras.MenuItem {
-                text: root.rotationEnabled ? "Pause Rotation" : "Resume Rotation"
+                text: root.rotationEnabled ? "Pause Wallpaper Rotation" : "Resume Wallpaper Rotation"
                 icon: root.rotationEnabled ? "media-playback-pause" : "media-playback-start"
                 visible: root.wallpaperAvailable && root.rotationAvailable
                 onClicked: root.act(root.rotationEnabled ? root.pauseRotationCommand : root.resumeRotationCommand)
             }
             PlasmaExtras.MenuItem { separator: true }
-            PlasmaExtras.MenuItem { text: "Force Quit…  (click a window)"; icon: "process-stop"
+            PlasmaExtras.MenuItem { text: "Force Quit a Window…"; icon: "process-stop"
                 onClicked: root.dbus("org.kde.KWin /KWin org.kde.KWin.killWindow") }
             PlasmaExtras.MenuItem { separator: true }
             PlasmaExtras.MenuItem { text: "Sleep"; icon: "system-suspend"

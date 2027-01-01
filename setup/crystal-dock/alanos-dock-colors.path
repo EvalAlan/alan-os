@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch for a light or dark switch (Alan-OS dock colours)
+PartOf=graphical-session.target
+
+[Path]
+PathChanged=%h/.config/kdeglobals
+
+[Install]
+WantedBy=graphical-session.target

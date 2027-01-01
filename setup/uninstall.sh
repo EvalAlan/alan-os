@@ -29,6 +29,7 @@ CRYSTAL=0
 if [[ -f ~/.config/autostart/crystal-dock.desktop || -f ~/.config/systemd/user/alanos-dock.service ]]; then
   echo "- Crystal Dock: stopping it and removing its autostart (the app itself stays installed)"
   CRYSTAL=1
+  run setup/dock-colors.sh undo
   run systemctl --user disable --now alanos-dock.service 2>/dev/null || true
   ((DRY)) || pkill -x crystal-dock || true
   run rm -f ~/.config/autostart/crystal-dock.desktop ~/.config/systemd/user/alanos-dock.service

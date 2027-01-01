@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import "components" as Components
 import org.kde.plasma.plasmoid
+import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
 
 PlasmoidItem {
@@ -12,6 +13,8 @@ PlasmoidItem {
     property var xElements: Plasmoid.configuration.xElements
 
     property bool activeWeather: false
+
+    function closePopup() { expanded = false }
 
     property var weatherData: if (weatherLoader.item) weatherLoader.item
 
@@ -26,15 +29,13 @@ PlasmoidItem {
     compactRepresentation: MouseArea {
         id: compactRoot
 
-        readonly property bool tooSmall: Plasmoid.formFactor === PlasmaCore.Types.Horizontal && Math.round(2 * (compactRoot.height / 5)) <= PlasmaCore.Theme.smallestFont.pixelSize
+        readonly property bool isVertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
+        readonly property int length: logoPlasmoid.width + 2 * Kirigami.Units.largeSpacing   // room beside the clock
 
-        Layout.minimumWidth: isVertical ? 0 : compactRow.implicitWidth
-        Layout.maximumWidth: isVertical ? Infinity : Layout.minimumWidth
-        Layout.preferredWidth: isVertical ? undefined : Layout.minimumWidth
-
-        Layout.minimumHeight: isVertical ? label.height : Kirigami.Theme.smallestFont.pixelSize
-        Layout.maximumHeight: isVertical ? Layout.minimumHeight : Infinity
-        Layout.preferredHeight: isVertical ? Layout.minimumHeight : Kirigami.Theme.mSize(Kirigami.Theme.defaultFont).height * 2
+        Layout.minimumWidth: isVertical ? 0 : length
+        Layout.maximumWidth: isVertical ? Infinity : length
+        Layout.minimumHeight: isVertical ? length : 0
+        Layout.maximumHeight: isVertical ? length : Infinity
 
         property bool wasExpanded
         onPressed: wasExpanded = root.expanded
@@ -46,7 +47,7 @@ PlasmoidItem {
             height: 22
             source: Plasmoid.icon
             //isMask: true
-            color: Kirigami.Themes.textColor
+            color: Kirigami.Theme.textColor
             anchors.centerIn: parent
         }
     }

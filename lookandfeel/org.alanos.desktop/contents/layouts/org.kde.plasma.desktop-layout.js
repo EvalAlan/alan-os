@@ -29,9 +29,10 @@ for (var s = 0; s < screenCount; s++) {
     if (has("org.kde.windowtitle")) {
         var t = bar.addWidget("org.kde.windowtitle");
         set(t, "Appearance", { txt: "%a", txtSameFound: "%a", altTxt: "Desktop", isBold: true,
-                               noIcon: true, activityIcon: false, fontSize: 11, lengthKind: 0,
+                               noIcon: true, activityIcon: false, fontSize: 13, lengthKind: 0,
                                firstSpace: 6, lastSpace: 8 });
-        set(t, "Behavior", { filterByScreen: true });
+        // Plasma shows the active app's menus on every screen, so name that app on every screen too
+        set(t, "Behavior", { filterByScreen: false });
     }
     bar.addWidget("org.kde.plasma.appmenu");
     bar.addWidget("org.kde.plasma.panelspacer");
@@ -49,7 +50,8 @@ for (var s = 0; s < screenCount; s++) {
         }
     }
     set(bar.addWidget("org.kde.plasma.digitalclock"), "Appearance",
-        { showDate: true, dateDisplayFormat: "BesideTime", dateFormat: "custom", customDateFormat: "ddd MMM d" });
+        { showDate: true, dateDisplayFormat: "BesideTime", dateFormat: "custom", customDateFormat: "ddd MMM d",   // 10 pt is the menus' 13 px on a 96 DPI monitor; the clock goes by physical DPI, so raise it on large screens
+          autoFontAndSize: false, fontSize: 10, fontWeight: 400 });
 }
 
 var dock = new Panel("org.kde.panel");

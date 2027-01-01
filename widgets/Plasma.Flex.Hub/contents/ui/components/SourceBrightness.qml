@@ -27,6 +27,7 @@ Item {
     }
 
     property bool runningNightToggle: nightM.running
+    readonly property bool nightLightOn: nightM.running && !nightM.inhibited
     property bool active: systemBrightnessControl.isBrightnessAvailable
 
 

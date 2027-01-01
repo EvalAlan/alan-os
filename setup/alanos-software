@@ -1,0 +1,12 @@
+#!/bin/bash
+# Opens the software app for the logo menu. Choose your own with a line like
+#   software = shelly-ui
+# in ~/.config/alanos/launchers.conf; otherwise the first one installed.
+conf=${XDG_CONFIG_HOME:-$HOME/.config}/alanos/launchers.conf
+own=$(sed -n 's/^[[:space:]]*software[[:space:]]*=[[:space:]]*//p' "$conf" 2>/dev/null | tail -n 1)
+read -r -a cmd <<< "$own"
+if ((${#cmd[@]})) && command -v "${cmd[0]}" >/dev/null; then exec "${cmd[@]}"; fi
+for c in cachyos-pi plasma-discover; do
+  command -v "$c" >/dev/null && exec "$c"
+done
+exec systemsettings

@@ -9,6 +9,7 @@ source lib.sh
 script_dir=${XDG_DATA_HOME:-$HOME/.local/share}/kwin/scripts
 q() { alanos_qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1"; }
 if [[ ${1:-} == --undo ]]; then
+  ./dock-colors.sh undo
   systemctl --user disable --now alanos-dock.service 2>/dev/null || true
   rm -f ~/.config/systemd/user/alanos-dock.service; systemctl --user daemon-reload
   kwriteconfig6 --file kwinrc --group Plugins --key alanos_dockrecoveryEnabled --delete
@@ -39,6 +40,7 @@ alanos_qdbus org.kde.KWin /KWin reconfigure >/dev/null
 systemctl --user daemon-reload
 q 'panels().forEach(function(p){ if (p.location == "bottom") p.remove(); })'
 systemctl --user is-active -q alanos-dock.service || { pkill -x crystal-dock || true; sleep 1; }
+./dock-colors.sh
 systemctl --user enable -q alanos-dock.service
 systemctl --user restart alanos-dock.service
 echo "Crystal Dock running. To move it or change the pinned apps, edit ~/.config/crystal-dock/KDE/panel_1.conf (screen=, launchers=)."

@@ -161,7 +161,7 @@ def write_keys_txt():
     lines += ["", "Apps and tools"]
     lines += [f"  {nice(k):28} {name}" for _, k, name, _ in LAUNCH]
     lines += ["", "Already in Alan-OS"]
-    lines += [f"  {k:28} {d}" for k, d in EXISTING]
+    lines += [f"  {nice(k.strip()):28} {d}" for k, d in EXISTING]
     open(KEYS_TXT, "w").write("\n".join(lines) + "\n")
     return "\n".join(lines)
 

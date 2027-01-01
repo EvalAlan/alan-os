@@ -1,0 +1,19 @@
+#!/bin/bash
+# Gives Crystal Dock the colours of the current Alan-OS variant, and restarts it if they changed.
+# Run by alanos-dock-colors.path whenever Plasma's colour scheme may have changed.
+set -euo pipefail
+conf=${XDG_CONFIG_HOME:-$HOME/.config}/crystal-dock/KDE/appearance.conf
+colors=${XDG_DATA_HOME:-$HOME/.local/share}/alanos/dock
+case $(kreadconfig6 --file kdeglobals --group General --key ColorScheme) in
+  AlanOS) colors+=/dark.conf ;;
+  AlanOSLight) colors+=/light.conf ;;
+  *) exit 0 ;;   # not an Alan-OS scheme: leave the dock alone
+esac
+[[ -f $conf && -f $colors ]] || exit 0
+args=()
+while IFS='=' read -r k v; do args+=(-e "s/^$k=.*/$k=$v/"); done < "$colors"
+new=$(mktemp "$conf.XXXXXX"); trap 'rm -f "$new"' EXIT
+sed "${args[@]}" "$conf" > "$new"
+cmp -s "$new" "$conf" && exit 0
+mv "$new" "$conf"
+systemctl --user try-restart alanos-dock.service

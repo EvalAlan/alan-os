@@ -45,7 +45,11 @@ The Control Centre (Flex Hub) dark-mode switch flips between Alan-OS and Alan-OS
 The default tray keeps Power visible; its popup can also block sleep and screen locking. Clipboard, media,
 volume, Bluetooth, brightness and display controls are available from the tray's expand arrow.
 The Alan-OS logo menu shows **Next Wallpaper** when `wallpaper-span` is available, and
-**Pause Rotation** / **Resume Rotation** when the optional `wallpaper-span.timer` is installed.
+**Pause Wallpaper Rotation** / **Resume Wallpaper Rotation** when the optional `wallpaper-span.timer` is installed.
+
+**Software…** opens the first of CachyOS Package Installer and Discover that is installed. To choose another app, add a
+line such as `software = shelly-ui` to `~/.config/alanos/launchers.conf`.
+**Keyboard Shortcuts** appears when the optional Omarchy-style shortcuts are installed.
 
 Alan-OS uses your distribution’s logo in the menu, in the splash screen, and on Crystal Dock’s
 launcher. If the distro logo is unavailable, it uses KDE Plasma’s icon or a generic launcher icon.
@@ -99,10 +103,10 @@ and wallpaper over.
 
 | Keys | Action |
 |---|---|
-| Meta+Space | search (KRunner) |
-| Meta+Shift+3 / 4 / 5 | screenshot: screen / area / Spectacle |
-| Meta+Print | screenshot window |
-| Meta+Alt+Return / Meta+Alt+keypad Enter | arrange the workspace or toggle Herdr |
+| Super+Space | search (KRunner) |
+| Super+Shift+3 / 4 / 5 | screenshot: screen / area / Spectacle |
+| Super+Print | screenshot window |
+| Super+Alt+Return / Super+Alt+keypad Enter | arrange the workspace or toggle Herdr |
 | top-left corner | window overview |
 
 **Arrange Workspace** puts browser windows on the left, Herdr and editors in the center, and chat
@@ -137,7 +141,8 @@ setup/crystal-dock.sh           # apply the config and start Crystal Dock in Pla
 setup/crystal-dock.sh --undo    # back to the Plasma dock
 ```
 
-Zoom size and colours: `setup/crystal-dock/appearance.conf` (`maximumIconSize`, `backgroundColor2D`).
+Colours come from `palette.env` and `palette-light.env`, and the dock follows when you switch between light and
+dark (it restarts to do so). Zoom size: `maximumIconSize` in `setup/crystal-dock/appearance.conf`.
 Pinned apps and screen: `launchers=` and `screen=` in `~/.config/crystal-dock/KDE/panel_1.conf` (the launchers
 value must stay in quotes). The script only writes that file the first time, so your pins are kept.
 The dock reloads its configured screen when the set of connected displays changes.

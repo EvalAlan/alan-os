@@ -1,0 +1,7 @@
+[Unit]
+Description=Match Crystal Dock to the Alan-OS light or dark colours
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/alanos/bin/alanos-dock-colors

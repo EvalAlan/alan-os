@@ -9,6 +9,7 @@ import org.kde.plasma.plasmoid
 import "components" as Components
 import "pages" as Pages
 import org.kde.ksysguard.sensors as Sensors
+import "js/version.js" as Version
 import "lib" as Lib
 
 Item {
@@ -44,7 +45,7 @@ Item {
 
                 const value = data(index(0, 0), Sensors.SensorDataModel.Value);
             if (value !== undefined && value !== null) {
-                code = (value.indexOf("6.4") >= 0)
+                code = (Version.atLeast(value, 6, 4))
                 ? sourceBrightnessPlasma64orPlusQml
                 : sourceBrightnessQML;
                 control = Qt.createQmlObject(code, root, "control");

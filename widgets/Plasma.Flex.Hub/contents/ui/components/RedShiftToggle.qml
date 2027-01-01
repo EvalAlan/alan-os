@@ -6,7 +6,8 @@ import org.kde.kirigami as Kirigami
 
 Item {
     property bool mouseAreaActive:  false
-    property bool nightLight: Plasmoid.configuration.nightMode
+    // what KWin is doing now, not a saved guess
+    readonly property bool nightLight: control ? control.nightLightOn : false
 
     Lib.Card {
         width: parent.width
@@ -15,12 +16,9 @@ Item {
         Lib.MiniButton {
             width: parent.width
             height: parent.height
-            title: !nightLight ? "On" : "Off"
+            title: i18n("Night Light")
             itemIcon: nightLight ? "redshift-status-on" : "redshift-status-off"
-            onIconClicked: {
-                Plasmoid.configuration.nightMode = !nightLight
-                control.nightMode()
-            }
+            onIconClicked: if (control) control.nightMode()
         }
     }
 }

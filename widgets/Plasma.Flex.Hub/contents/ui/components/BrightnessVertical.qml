@@ -7,6 +7,7 @@ import org.kde.plasma.plasmoid
 import "../lib" as Lib
 import org.kde.ksvg 1.0 as KSvg
 import org.kde.ksysguard.sensors as Sensors
+import "../js/version.js" as Version
 import Qt5Compat.GraphicalEffects
 
 Item {
@@ -35,8 +36,8 @@ Item {
 
         onDataChanged: {
             const value = data(index(0, 0), Sensors.SensorDataModel.Value);
-            if (value !== undefined && value !== null) {
-                if (value.indexOf("6.4") >= 0) {
+            if (!control && value !== undefined && value !== null) {
+                if (Version.atLeast(value, 6, 4)) {
                     code = sourceBrightnessPlasma64orPlusQml;
                 } else {
                     code = sourceBrightnessQML;
@@ -52,7 +53,7 @@ Item {
         width: parent.width
         height: parent.height
 
-        property real valueBrightness: control.valueSlider/100
+        property real valueBrightness: control ? control.valueSlider/100 : 0
         SourceVolume {
             id: vol
         }
@@ -145,7 +146,7 @@ Item {
             Rectangle {
                 id: progress
                 width: parent.width
-                height: parent.height * control.valueSlider/100
+                height: parent.height * (control ? control.valueSlider : 0)/100
                 color: Kirigami.Theme.highlightColor //Kirigami.Theme.textColor
                 anchors.bottom: parent.bottom
             }

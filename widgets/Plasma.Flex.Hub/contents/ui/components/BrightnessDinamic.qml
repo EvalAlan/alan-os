@@ -3,6 +3,7 @@ import QtQuick.Controls
 import org.kde.kirigami as Kirigami
 import "../lib" as Lib
 import org.kde.ksysguard.sensors as Sensors
+import "../js/version.js" as Version
 
 Item {
 
@@ -31,8 +32,8 @@ Item {
 
         onDataChanged: {
             const value = data(index(0, 0), Sensors.SensorDataModel.Value);
-            if (value !== undefined && value !== null) {
-                if (value.indexOf("6.4") >= 0) {
+            if (!control && value !== undefined && value !== null) {
+                if (Version.atLeast(value, 6, 4)) {
                     code = sourceBrightnessPlasma64orPlusQml;
                 } else {
                     code = sourceBrightnessQML;
@@ -74,14 +75,13 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: parent.top
                 anchors.topMargin: ((parent.height - height)/2) + name.implicitHeight/2
-                from: control.brightnessMin
-                value: control.valueSlider
-                to: control.maxSlider
+                from: control ? control.brightnessMin : 0
+                value: control ? control.valueSlider : 0
+                to: control ? control.maxSlider : 100
                 snapMode: Slider.SnapAlways
                 enabled: mouseAreaActive
                 onMoved: {
                     control.realValueSlider = value
-                    value = value
                 }
             }
         }

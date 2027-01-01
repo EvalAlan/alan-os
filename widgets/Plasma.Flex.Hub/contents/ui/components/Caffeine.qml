@@ -2,6 +2,7 @@ import QtQuick
 import "../lib" as Lib
 import org.kde.kirigami as Kirigami
 import org.kde.ksysguard.sensors as Sensors
+import "../js/version.js" as Version
 
 Item {
 
@@ -42,7 +43,7 @@ Item {
         onDataChanged: {
             const value = data(index(0, 0), Sensors.SensorDataModel.Value);
             if (value !== undefined && value !== null) {
-                if (value.indexOf("6.3") >= 0 || value.indexOf("6.4") >= 0 || value.indexOf("6.5") >= 0) {
+                if (Version.atLeast(value, 6, 3)) {
                     code = inhibitionControlQml
                 } else {
                     code = powerManagementControlQml

@@ -68,6 +68,7 @@ mkdir -p "$D/kwin/scripts"
 cp -r scripts/alanos_workspace "$D/kwin/scripts/"
 cfg kwinrc Plugins alanos_workspaceEnabled true
 install -D -m 755 setup/qt-dbus "$D/alanos/bin/qt-dbus"
+install -D -m 755 setup/alanos-software "$D/alanos/bin/alanos-software"
 python3 -I setup/logo.py
 echo "Installed theme, colours, Global Theme, window decoration, effects and widgets."
 
@@ -110,6 +111,7 @@ cfg kdeglobals KDE DefaultDarkLookAndFeel org.alanos.desktop
 ./setup/kwin-and-desktop.sh
 ./setup/lockscreen.sh install "$ID"
 if ((LIGHT)); then ./setup/terminal-colors.sh --light; else ./setup/terminal-colors.sh; fi
+[[ ! -f $ALANOS_CONFIG/systemd/user/alanos-dock.service ]] || ./setup/dock-colors.sh   # Crystal Dock in use
 ./setup/mangohud-log.sh undo   # earlier versions read the frame rate from MangoHud
 
 if ((LAYOUT)); then

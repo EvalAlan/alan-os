@@ -2,7 +2,7 @@ import QtQuick
 import org.kde.plasma.plasmoid 2.0
 import org.kde.kirigami as Kirigami
 
-Column {
+Item {
     id: root
     property string title: ""
     property string bigText: "per"
@@ -25,6 +25,14 @@ Column {
 
     anchors.centerIn: parent
 
+    Rectangle {
+        anchors.fill: parent
+        radius: Kirigami.Units.cornerRadius
+        color: Kirigami.Theme.textColor
+        opacity: mouse.pressed ? 0.16 : (mouse.containsMouse ? 0.08 : 0)
+        Behavior on opacity { NumberAnimation { duration: 120 } }
+    }
+
     Executor {
         id: exe
         command: cmd
@@ -42,23 +50,6 @@ Column {
         anchors.topMargin: !enableTitle ? (parent.height - sizeIcon)/2 : (parent.height/2 - sizeIcon) /2
         anchors.horizontalCenter: parent.horizontalCenter
 
-
-        MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            onClicked: {
-                if (exeDual) {
-                    root.iconClicked()
-                    exe.execute()
-                } else {
-                    if (bashExe) {
-                        exe.execute()
-                    } else {
-                        root.iconClicked()
-                    }
-                }
-            }
-        }
     }
 
     Kirigami.Heading {
@@ -79,4 +70,14 @@ Column {
         horizontalAlignment: Text.AlignHCenter
     }
 
+    // the whole tile is the button, not just its icon
+    MouseArea {
+        id: mouse
+        anchors.fill: parent
+        hoverEnabled: true
+        onClicked: {
+            if (exeDual || !bashExe) root.iconClicked()
+            if (exeDual || bashExe) exe.execute()
+        }
+    }
 }
