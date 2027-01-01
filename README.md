@@ -90,8 +90,10 @@ To use your own logo, save it as `~/.config/alanos/logo.png` or `logo.svg`, then
   `kscreen-doctor output.NAME.colorPowerTradeoff.preferAccuracy` for each monitor (`kscreen-doctor -o` lists them).
 - **Focus mode** (the logo menu, or Super+Ctrl+D) silences notifications, hides the menu bars, brings your terminal
   forward and dims the other screens to 30%. Do it again to put everything back.
-- **Game mode** starts by itself with a Steam game: Performance power profile, no notifications, no wallpaper
+- **Game mode** starts by itself with a game from Steam or Lutris (so Battle.net games too): Performance power profile, no notifications, no wallpaper
   rotation (`wallpaper-span.timer`, if you have it). If a `llama-server` router has a model loaded, it offers to unload it.
+  Launchers don't count, so Battle.net can stay open. To correct it, list program names in `~/.config/alanos/games.conf`,
+  one per line, as `game = name` or `ignore = name` (`*` matches anything).
   To turn it off, disable Alan-OS Game Mode under KWin Scripts in System Settings.
 - **Accent Color from Wallpaper** (the logo menu, off by default) recolours selections and buttons to match the main
   screen's wallpaper. The dock and System Display stay teal.

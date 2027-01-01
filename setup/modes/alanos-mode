@@ -3,13 +3,14 @@
 
   alanos-mode focus     silence notifications, hide the menu bars, bring the terminal forward and dim the
                         other screens, until stopped (alanos-focus.service; alanos-focus toggles it)
-  alanos-mode game      the D-Bus service org.alanos.GameMode: while a Steam game runs, use the
+  alanos-mode game      the D-Bus service org.alanos.GameMode: while a Steam or Lutris game runs, use the
                         Performance profile, silence notifications and pause wallpaper rotation
   alanos-mode restore   put back what a mode left changed (at login); restore-focus: only Focus's
 
 Notifications and the power profile are held, not set: Plasma and the power daemon let go by
 themselves if this program ends. What can't be held is written to $XDG_STATE_HOME/alanos/<mode>.json first.
 """
+import fnmatch
 import json
 import os
 import signal
@@ -24,6 +25,11 @@ GONE_SECONDS = 15       # a launcher may close this long before its game opens
 IDLE_SECONDS = 60
 ROTATION = "wallpaper-span.timer"
 AI_SERVERS = ("http://127.0.0.1:8080", "http://127.0.0.1:8081")
+GAMES_CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "alanos", "games.conf")
+# not games, though Steam or Lutris starts them: launchers, updaters, installers and Wine's own windows
+LAUNCHERS = ("battle.net*", "agent", "*launcher*", "steam", "galaxyclient*", "upc", "ubisoftconnect", "eadesktop",
+             "*setup*", "*install*", "unins0*", "*crash*", "*webhelper*", "explorer", "iexplore", "winecfg", "regedit",
+             "control", "rundll32", "conhost", "start", "wineboot", "winedbg", "winetricks", "zenity")
 NAME, PATH = "org.alanos.GameMode", "/org/alanos/GameMode"
 XML = f"""<node><interface name="{NAME}">
   <method name="Window"><arg type="s" name="pid" direction="in"/></method>
@@ -169,20 +175,49 @@ def focus():
 
 
 # ---- Game
-def steam_game(pid, proc="/proc"):
-    """Steam's games (Proton's too) inherit SteamGameId; the Steam client has none."""
+def own_rules(path=GAMES_CONF):
+    """(games, ignored): name patterns from games.conf, lines of "game = NAME" or "ignore = NAME"."""
+    rules = {"game": [], "ignore": []}
+    try:
+        with open(path) as f:
+            for line in f:
+                key, _, value = line.partition("=")
+                name = program(value.strip())
+                if key.strip() in rules and name:
+                    rules[key.strip()].append(name)
+    except OSError:
+        pass
+    return rules["game"], rules["ignore"]
+
+
+def program(path):
+    """"C:\\Games\\WoW.exe" or "/usr/bin/wow" -> "wow"."""
+    return path.replace("\\", "/").rsplit("/", 1)[-1].lower().removesuffix(".exe").strip()
+
+
+def is_game(pid, proc="/proc", conf=None):
+    """Started by Steam (its games, Proton's too, inherit SteamGameId; the client has none) or by Lutris,
+    and not a launcher or helper: Battle.net stays open behind the game it starts."""
     try:
         with open(f"{proc}/{int(pid)}/environ", "rb") as f:
             env = dict(v.split(b"=", 1) for v in f.read().split(b"\0") if b"=" in v)
+        with open(f"{proc}/{int(pid)}/cmdline", "rb") as f:
+            name = program(f.read().split(b"\0")[0].decode(errors="replace"))
     except (OSError, ValueError):
         return False
-    return any(env.get(k, b"0") not in (b"", b"0") for k in (b"SteamGameId", b"SteamAppId"))
+    games, ignored = own_rules(conf or GAMES_CONF)
+    if any(fnmatch.fnmatchcase(name, g) for g in games):
+        return True
+    if any(fnmatch.fnmatchcase(name, i) for i in (*LAUNCHERS, *ignored)):
+        return False
+    return bool(env.get(b"LUTRIS_GAME_UUID")) or any(
+        env.get(k, b"0") not in (b"", b"0") for k in (b"SteamGameId", b"SteamAppId"))
 
 
 class Games:
     """Which game processes are running; says when a game starts and, after a pause, when it's over."""
 
-    def __init__(self, start, stop, is_game=steam_game):
+    def __init__(self, start, stop, is_game=is_game):
         self.start, self.stop, self.is_game = start, stop, is_game
         self.pids, self.active, self.seen = set(), False, 0
 

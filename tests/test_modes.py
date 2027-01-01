@@ -211,12 +211,29 @@ class Game(unittest.TestCase):
         self.games.check(40)
         self.assertEqual(self.log, ["start"])
 
-    def test_steam_game(self):
+    def test_is_game(self):
+        bnet = b"C:\\Program Files (x86)\\Battle.net\\Battle.net.exe"
+        wow = b"C:\\Program Files (x86)\\World of Warcraft\\_retail_\\Wow.exe"
+        lutris, steam = b"LUTRIS_GAME_UUID=ab-1\0SteamGameId=0\0", b"A=b=c\0SteamGameId=2357570\0"
+        cases = [("Steam game", steam, b"/games/tq2.exe", True), ("Steam client", b"SteamAppId=0\0", b"/usr/bin/steam", False),
+                 ("other program", b"HOME=/\0", b"/usr/bin/kate", False), ("WoW", lutris, wow, True),
+                 ("Hearthstone", lutris, b"C:\\x\\Hearthstone.exe", True), ("Battle.net", lutris, bnet, False),
+                 ("its updater", lutris, b"C:\\ProgramData\\Battle.net\\Agent\\Agent.exe", False),
+                 ("launcher", lutris, b"C:\\x\\Hearthstone Beta Launcher.exe", False),
+                 ("Battle.net through Steam", steam, bnet, False), ("Wine desktop", lutris, b"C:\\windows\\explorer.exe", False),
+                 ("native Lutris game", lutris, b"/opt/game/game.x86_64", True), ("own game", b"", b"/opt/My Emu", True),
+                 ("own ignore", lutris, b"C:\\x\\Helper Tool.exe", False)]
         with tempfile.TemporaryDirectory() as d:
-            for pid, env in (("10", b"A=b=c\0SteamGameId=2357570\0"), ("11", b"SteamAppId=0\0"), ("12", b"HOME=/\0")):
-                os.makedirs(f"{d}/{pid}")
-                Path(f"{d}/{pid}/environ").write_bytes(env)
-            self.assertEqual([mode.steam_game(p, d) for p in ("10", "11", "12", "99", "x")], [True, False, False, False, False])
+            conf = d + "/games.conf"
+            Path(conf).write_text("# mine\ngame = my emu\nignore = Helper*.exe\nnonsense\ngame =\n")
+            for n, (label, env, cmd, want) in enumerate(cases, 10):
+                os.makedirs(f"{d}/{n}")
+                Path(f"{d}/{n}/environ").write_bytes(env)
+                Path(f"{d}/{n}/cmdline").write_bytes(cmd + b"\0-uid\0x\0")
+                self.assertEqual(mode.is_game(str(n), d, conf), want, label)
+            self.assertFalse(mode.is_game("99", d, conf))
+            self.assertFalse(mode.is_game("x", d, conf))
+            self.assertTrue(mode.is_game("13", d, d + "/missing"))
 
 
 class Dolphin(unittest.TestCase):
