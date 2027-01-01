@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Edit Dock: put the pinned apps in order, add and remove them.  alanos-dock-edit [available]
+
+Crystal Dock has such a window too, but can't be asked to open it. This one edits the same
+launchers= line in ~/.config/crystal-dock/KDE/panel_1.conf. The dock reads it when it starts.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+CONFIG = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+CONF = f"{CONFIG}/crystal-dock/KDE/panel_1.conf"
+SEPARATOR = "launcher-separator"
+LINE = re.compile(r'^launchers=(.*)$', re.M)
+QML = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "dockedit", "DockEdit.qml")
+
+
+def pinned(text):
+    m = LINE.search(text)
+    return [x for x in m.group(1).strip().strip('"').split(";") if x] if m else []
+
+
+def with_pinned(text, ids):
+    if not all(re.fullmatch(r"[^;\"\\\n]+", i) for i in ids):
+        raise ValueError("an app's name can't be stored")
+    line = 'launchers="' + ";".join(ids) + '"'   # the dock needs the quotes
+    if LINE.search(text):
+        return LINE.sub(lambda m: line, text, count=1)
+    return text.replace("[General]\n", "[General]\n" + line + "\n", 1) if "[General]\n" in text else text + f"\n[General]\n{line}\n"
+
+
+def app_dirs():
+    data = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    return [os.path.join(d, "applications") for d in [data, *(os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")] if d]
+
+
+def entry(path):
+    """The [Desktop Entry] keys of a .desktop file."""
+    keys, inside = {}, False
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            line = line.strip()
+            if line.startswith("["):
+                inside = line == "[Desktop Entry]"
+            elif inside and "=" in line:
+                k, v = line.split("=", 1)
+                keys.setdefault(k.strip(), v.strip())
+    return keys
+
+
+def apps(dirs=None):
+    """{id: {id, name, icon, hidden}}; the user's own file wins over the system's."""
+    out = {}
+    for d in dirs or app_dirs():
+        try:
+            files = sorted(os.listdir(d))
+        except OSError:
+            continue
+        for f in files:
+            i = f[:-8]
+            if not f.endswith(".desktop") or i in out:
+                continue
+            try:
+                e = entry(os.path.join(d, f))
+            except OSError:
+                continue
+            out[i] = {"id": i, "name": e.get("Name", i), "icon": e.get("Icon", "application-x-executable"),
+                      "hidden": e.get("Type", "Application") != "Application" or "true" in (e.get("NoDisplay"), e.get("Hidden"))}
+    return out
+
+
+def shown(i, known):
+    if i == SEPARATOR:
+        return {"id": i, "name": "Separator", "icon": "view-more-horizontal-symbolic"}
+    a = known.get(i, {"name": i, "icon": "application-x-executable"})
+    return {"id": i, "name": a["name"], "icon": a["icon"]}
+
+
+def save(ids, conf=CONF):
+    unit = ["systemctl", "--user"]
+    running = subprocess.run([*unit, "-q", "is-active", "alanos-dock.service"]).returncode == 0
+    if running:   # stopped first, so it can't write its old list over this one
+        subprocess.run([*unit, "stop", "alanos-dock.service"], check=True)
+        subprocess.run(["pkill", "-x", "crystal-dock"])   # the unit leaves processes behind (KillMode=process)
+    try:
+        with open(conf) as f:
+            text = f.read()
+        new = with_pinned(text, ids)
+        shutil.copy2(conf, conf + ".before-edit")
+        with open(conf + ".new", "w") as f:
+            f.write(new)
+        os.replace(conf + ".new", conf)
+    finally:
+        if running:
+            subprocess.run([*unit, "start", "alanos-dock.service"], check=True)
+
+
+def edit():
+    with open(CONF) as f:
+        before = pinned(f.read())
+    known = apps()
+    data = {"pinned": [shown(i, known) for i in before],
+            "apps": sorted((shown(i, known) for i, a in known.items() if not a["hidden"]), key=lambda a: a["name"].lower()),
+            "separator": shown(SEPARATOR, known)}
+    with tempfile.NamedTemporaryFile("w", dir=os.environ.get("XDG_RUNTIME_DIR"), suffix=".json") as f:
+        json.dump(data, f)
+        f.flush()
+        qml = next((q for q in map(shutil.which, ("qml6", "qml-qt6")) if q), "/usr/lib/qt6/bin/qml")
+        # the window prints its answer as one line
+        r = subprocess.run([qml, "--apptype", "widget", QML, "--", f.name], stderr=subprocess.PIPE, text=True, env={
+            **os.environ, "QML_XHR_ALLOW_FILE_READ": "1", "QT_FORCE_STDERR_LOGGING": "1", "QT_MESSAGE_PATTERN": "%{message}",
+            "QT_LOGGING_RULES": "qml.debug=true;js.debug=true"})
+    answer = re.search(r"ALANOS-DOCK (\[.*\])$", r.stderr, re.M)
+    if answer:
+        ids = json.loads(answer.group(1))
+        if ids != before:
+            save(ids)
+    elif r.returncode:
+        raise RuntimeError(r.stderr.strip()[-300:] or "the window didn't open")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["available"]:
+        on = subprocess.run(["systemctl", "--user", "-q", "is-active", "alanos-dock.service"]).returncode == 0
+        sys.exit(0 if on and os.path.exists(CONF) else 1)
+    try:
+        edit()
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as e:
+        subprocess.run(["notify-send", "-a", "Alan-OS", "Edit Dock", f"Couldn't change the dock: {e}"])
+        sys.exit(1)

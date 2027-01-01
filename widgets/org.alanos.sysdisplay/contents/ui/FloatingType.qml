@@ -136,7 +136,7 @@ StyleBase {
                 id: cpuLine
                 Clickable { onTapped: s.openDetail("cpu", cpuLine) }
                 label: "CPU"; value: Fmt.num(s.sys.cpuUsage); unit: "%"
-                sub: Fmt.num(s.sys.cpuFreqGHz, 1) + " GHz" + s.cpuWatts + " · " + Fmt.temp(s.sys.cpuTemp)
+                sub: Fmt.num(s.sys.cpuFreqGHz, 1) + " GHz" + s.cpuWatts + " · " + Fmt.tempMark(s.sys.cpuTemp, s.pal.warn, s.pal.hot)
                 history: s.sys.cpuHistory; color: s.pal.accent
             }
             Line {
@@ -145,7 +145,7 @@ StyleBase {
                 label: "GPU"; value: Fmt.num(s.sys.gpuUsage); unit: "%"
                 // while a game is drawing, its frame rate leads and its line joins the graph;
                 // with no game, a local AI model's speed
-                sub: (s.spot ? "<font color='" + s.pal.accent + "'>" + s.spot.value + " " + s.spot.unit + "</font> · " : "") + Fmt.num(s.sys.gpuPower) + " W · " + Fmt.temp(s.sys.gpuTemp) + " · " + Fmt.bytes(s.sys.vramUsed)
+                sub: (s.spot ? "<font color='" + s.pal.accent + "'>" + s.spot.value + " " + s.spot.unit + "</font> · " : "") + Fmt.num(s.sys.gpuPower) + " W · " + Fmt.tempMark(s.sys.gpuTemp, s.pal.warn, s.pal.hot) + " · " + Fmt.bytes(s.sys.vramUsed)
                 history: s.sys.gpuHistory; color: s.pal.gpu
                 history2: s.spot ? s.spot.history : []; color2: s.pal.accent; peak2: 0
                 notes: s.spot ? [[s.spot.title, s.spot.sub], [s.spot.quant, s.spot.ctx]].filter(n => n[0] || n[1]) : []

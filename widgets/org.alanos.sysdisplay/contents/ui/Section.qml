@@ -30,7 +30,7 @@ ColumnLayout {
             visible: sec.showTemp
             pal: sec.pal; family: sec.mono; size: 0.82 * sec.u
             text: Fmt.temp(sec.rightTemp)
-            color: Fmt.tempColor(sec.rightTemp, sec.pal.accent, sec.pal.warn, sec.pal.hot)
+            color: Fmt.tempColor(sec.rightTemp, sec.pal.subtext, sec.pal.warn, sec.pal.hot)
         }
     }
     ColumnLayout { id: body; Layout.fillWidth: true; spacing: 0.45 * sec.u }

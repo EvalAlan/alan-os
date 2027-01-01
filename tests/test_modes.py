@@ -24,6 +24,7 @@ def module(file):
 
 
 night, mode, dolphin = module("alanos-nightlight"), module("alanos-mode"), module("dolphin-space.py")
+dock = module("alanos-dock-edit")
 NOW = 1_800_000_000
 
 
@@ -260,6 +261,44 @@ class Dolphin(unittest.TestCase):
         self.assertFalse(dolphin.edit(self.path))
         dolphin.edit(self.path, undo=True)
         self.assertEqual(self.keys(), {"toggle_selection_mode": "F9"})
+
+
+class DockEdit(unittest.TestCase):
+    CONF = '[General]\nautoHide=false\nlaunchers="a.b;launcher-separator;c"\nscreen=1\n'
+
+    def test_read_and_write(self):
+        self.assertEqual(dock.pinned(self.CONF), ["a.b", "launcher-separator", "c"])
+        new = dock.with_pinned(self.CONF, ["c", "a.b"])
+        self.assertEqual(new, self.CONF.replace('"a.b;launcher-separator;c"', '"c;a.b"'))
+        self.assertEqual(dock.pinned(dock.with_pinned(self.CONF, [])), [])
+        self.assertEqual(dock.pinned(dock.with_pinned("[General]\nscreen=1\n", ["x"])), ["x"])
+        for bad in ('a"b', "a;b", "a\nb"):
+            with self.assertRaises(ValueError):
+                dock.with_pinned(self.CONF, [bad])
+
+    def test_apps(self):
+        with tempfile.TemporaryDirectory() as d:
+            for where, name, text in (("user", "x", "Name=Mine\nIcon=i\nName[de]=Nein"), ("sys", "x", "Name=Theirs"),
+                                      ("sys", "h", "Name=H\nNoDisplay=true")):
+                os.makedirs(f"{d}/{where}", exist_ok=True)
+                Path(f"{d}/{where}/{name}.desktop").write_text(f"[Desktop Entry]\n{text}\n[Desktop Action n]\nName=Other\n")
+            a = dock.apps([d + "/user", d + "/sys", d + "/none"])
+            self.assertEqual((a["x"]["name"], a["x"]["icon"], a["h"]["hidden"]), ("Mine", "i", True))
+            self.assertEqual(dock.shown("gone", a)["name"], "gone")        # an uninstalled app stays in the list
+            self.assertEqual(dock.shown("launcher-separator", a)["name"], "Separator")
+
+    def test_save_keeps_a_copy(self):
+        with tempfile.TemporaryDirectory() as d:
+            conf, calls = d + "/panel_1.conf", []
+            Path(conf).write_text(self.CONF)
+            real, dock.subprocess.run = dock.subprocess.run, lambda cmd, **k: calls.append(cmd[2:]) or subprocess.CompletedProcess(cmd, 0)
+            try:
+                dock.save(["c"], conf)
+            finally:
+                dock.subprocess.run = real
+            self.assertEqual(dock.pinned(Path(conf).read_text()), ["c"])
+            self.assertEqual(Path(conf + ".before-edit").read_text(), self.CONF)
+            self.assertEqual([c[0] for c in calls], ["-q", "stop", "crystal-dock", "start"])
 
 
 if __name__ == "__main__":

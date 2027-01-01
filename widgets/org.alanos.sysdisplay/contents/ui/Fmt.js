@@ -62,6 +62,12 @@ function tempColor(v, normal, warn, hot, warnAt, hotAt) {
     return v >= (hotAt || 90) ? hot : v >= (warnAt || 75) ? warn : normal;
 }
 
+// a temperature inside styled text: coloured only from amber up
+function tempMark(v, warn, hot) {
+    const c = tempColor(v, "", warn, hot);
+    return c === "" ? temp(v) : "<font color='" + c + "'>" + temp(v) + "</font>";
+}
+
 // colour for a fill level: amber from 85 %
 function fillColor(p, normal, warn) { return known(p) && p >= 85 ? warn : normal; }
 

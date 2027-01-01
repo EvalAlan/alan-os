@@ -72,7 +72,7 @@ To use your own logo, save it as `~/.config/alanos/logo.png` or `logo.svg`, then
 | `src/aurorae.py` | window decoration: title bar in the window colour, soft shadow, red/amber/green buttons on the left |
 | `lookandfeel/*/contents/splash` | startup splash: logo on slate with a thin progress bar |
 | `effects/alanos_dockzoom` | KWin effect: apps grow out of the dock when they open, quick shrink-and-fade on close (replaces Scale) |
-| `setup/modes.sh`, `setup/modes/` | Night Light, Focus mode, Game mode, wallpaper accent and Quick Look (below); `setup/modes.sh undo` removes them |
+| `setup/modes.sh`, `setup/modes/` | Night Light, Focus mode, Game mode, wallpaper accent, Quick Look and Edit Dock (below); `setup/modes.sh undo` removes them |
 | `setup/logo.py` | installs the chosen branding for the menu, splash, and icon theme |
 | `setup/lib.sh`, `setup/uninstall.sh` | every setting Alan-OS changes is remembered first, so uninstall can put it back |
 | `build.sh` | generates `build/` (Plasma theme `AlanOS`, colour scheme `AlanOS`) from the system Breeze files |
@@ -100,6 +100,9 @@ To use your own logo, save it as `~/.config/alanos/logo.png` or `logo.svg`, then
 - **Quick Look**: press Space on a file in Dolphin to preview pictures, PDFs, text, video and sound. Space or Esc
   closes it. Selection mode, which used Space, is still in Dolphin's menu. PDFs need Qt PDF and video needs Qt Multimedia.
   The installer leaves Space alone if you've already changed either shortcut.
+
+- **Stay Awake** (the logo menu, or Super+Ctrl+I) keeps the PC from sleeping or locking. It's the same switch as the
+  one under Power in the tray, so either place turns it off.
 
 Super+Ctrl shortcuts come with the optional Omarchy-style shortcuts.
 
@@ -171,6 +174,8 @@ Pinned apps and screen: `launchers=` and `screen=` in `~/.config/crystal-dock/KD
 value must stay in quotes). The script only writes that file the first time, so your pins are kept.
 The dock reloads its configured screen when the set of connected displays changes.
 
+To reorder, add or remove pinned apps, choose **Edit Dock…** in the logo menu. Saving restarts the dock.
+
 ## Lock screen and login screen (optional login part)
 
 `./install.sh` gives the lock screen the Alan-OS look: a large clock with the date at the top,
@@ -225,6 +230,8 @@ Click a drive to see its largest folders, and click a folder to go into it. Size
 again in the background when they get old; the first look at a big hard drive takes a few minutes.
 Click anything else (CPU, GPU, memory, network, top processes, temperatures) for its last 10 minutes,
 hour or day, and for the apps using the most processor or memory. The history begins when the display starts.
+Temperatures stay in a quiet grey until a part runs warm (amber) or hot (red). You get a notification when a part
+stays too hot for a minute, or a drive is 95% full; turn that off with **Alerts** in the same settings.
 If the dock is on another screen, turn off **Leave room for a dock** there to use the full height.
 It follows light and dark mode and costs well under 1% of a CPU core.
 NVMe drives report their temperature on their own; for SATA SSDs and hard drives, run

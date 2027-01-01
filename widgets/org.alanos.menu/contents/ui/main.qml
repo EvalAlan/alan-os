@@ -25,10 +25,22 @@ PlasmoidItem {
     readonly property string resumeRotationCommand: "systemctl --user enable --now wallpaper-span.timer"
     // installed by the optional setup/omarchy-keys.sh
     readonly property string keysStatusCommand: "sh -c 'test -x \"$HOME/.local/bin/alanos-keys\"'"
-    // installed by setup/modes.sh: "focus:on accent:off"
+    // installed by setup/modes.sh: "focus:on accent:off dock"
     readonly property string modesStatusCommand: "sh -c 'b=\"${XDG_DATA_HOME:-$HOME/.local/share}/alanos/bin\"; "
-        + "[ -x \"$b/alanos-focus\" ] && echo \"focus:$(\"$b/alanos-focus\" status) accent:$(\"$b/alanos-accent\" status)\"'"
+        + "[ -x \"$b/alanos-focus\" ] && echo \"focus:$(\"$b/alanos-focus\" status) accent:$(\"$b/alanos-accent\" status)$(\"$b/alanos-dock-edit\" available && echo \" dock\")\"'"
     property string modes: ""
+
+    // the tray's stay awake switch; absent if this Plasma has no battery monitor module
+    Loader { id: awake; source: "StayAwake.qml" }
+    readonly property string stayAwakeRequest: Plasmoid.configuration.stayAwakeRequest || ""
+    property string answered: ""
+    onStayAwakeRequestChanged: {
+        // not the one left over from the last session
+        if (started.running || stayAwakeRequest === answered) return;
+        answered = stayAwakeRequest;
+        if (awake.item) awake.item.toggle();
+    }
+    Timer { id: started; interval: 1000; running: true }
     property bool keysAvailable: false
     property bool wallpaperAvailable: false
     property bool rotationAvailable: false
@@ -122,6 +134,18 @@ PlasmoidItem {
                 icon: "notifications-disabled"
                 visible: root.modes !== ""
                 onClicked: root.mode("alanos-focus")
+            }
+            PlasmaExtras.MenuItem {
+                text: awake.item && awake.item.on ? "Allow Sleep" : "Stay Awake"
+                icon: awake.item && awake.item.on ? "system-suspend" : "system-suspend-inhibited"
+                visible: !!awake.item
+                onClicked: awake.item.toggle()
+            }
+            PlasmaExtras.MenuItem {
+                text: "Edit Dock…"
+                icon: "document-edit"
+                visible: root.modes.endsWith(" dock")
+                onClicked: root.mode("alanos-dock-edit")
             }
             PlasmaExtras.MenuItem { text: "Keyboard Shortcuts"; icon: "preferences-desktop-keyboard-shortcut"
                 visible: root.keysAvailable

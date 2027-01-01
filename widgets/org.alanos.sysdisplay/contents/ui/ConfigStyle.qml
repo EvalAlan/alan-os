@@ -9,6 +9,8 @@ KCM.SimpleKCM {
     property string cfg_styleDefault
     property alias cfg_dockSpace: dockSpace.checked
     property bool cfg_dockSpaceDefault
+    property alias cfg_alerts: alerts.checked
+    property bool cfg_alertsDefault
 
     readonly property var styles: [
         { id: "column", name: i18n("Glass column"), text: i18n("One frosted glass column down the right side; the wallpaper stays the star.") },
@@ -51,6 +53,11 @@ KCM.SimpleKCM {
             opacity: 0.7
             wrapMode: Text.WordWrap
             Layout.maximumWidth: Kirigami.Units.gridUnit * 24
+        }
+        QQC2.CheckBox {
+            id: alerts
+            Kirigami.FormData.label: i18n("Alerts:")
+            text: i18n("Tell me when a part stays too hot or a drive is nearly full")
         }
     }
 }

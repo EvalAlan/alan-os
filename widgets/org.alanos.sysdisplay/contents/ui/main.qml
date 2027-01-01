@@ -4,6 +4,8 @@ import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
 import QtQuick.Layouts
 import QtQuick.Window
+import org.kde.plasma.plasma5support as P5Support
+import "Alerts.js" as Alerts
 
 // Alan-OS System Display: a live readout of the computer that fills one screen.
 // The style (Glass column, Instrument panel, Floating type, Floating panel) is chosen in Configure.
@@ -31,6 +33,18 @@ PlasmoidItem {
         light: Kirigami.Theme.backgroundColor.hslLightness > 0.5
     }
     SystemData { id: systemData }
+    // tell the user when a part stays too hot or a drive is nearly full
+    property var alertState: ({})
+    Timer {
+        interval: 10000; repeat: true
+        running: Plasmoid.configuration.alerts
+        onTriggered: {
+            const r = Alerts.step(root.alertState, systemData.temps, systemData.disks, Date.now() / 1000);
+            root.alertState = r.state;
+            r.alerts.forEach(a => notifier.connectSource(Alerts.command(a)));
+        }
+    }
+    P5Support.DataSource { id: notifier; engine: "executable"; onNewData: source => disconnectSource(source) }
     // Plasma keeps a desktop widget's saved size; this display always fills its desktop
     FillDesktop { applet: root }
 

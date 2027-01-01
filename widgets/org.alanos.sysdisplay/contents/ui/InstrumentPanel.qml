@@ -105,13 +105,14 @@ StyleBase {
         Caption { pal: s.look; size: 0.55 * s.u; text: modelData.name; elide: Text.ElideRight; Layout.fillWidth: true }
         Text {
             text: Fmt.num(modelData.value) + "°"
-            color: Fmt.tempColor(modelData.value, s.look.text, s.look.warn, s.look.hot, modelData.warn, modelData.hot)
+            color: Fmt.tempColor(modelData.value, s.look.subtext,   // quiet until it matters
+                                  s.look.warn, s.look.hot, modelData.warn, modelData.hot)
             font.family: s.uiFont; font.pixelSize: 1.9 * s.u; font.weight: Font.ExtraLight
         }
         Meter {
             Layout.fillWidth: true; Layout.preferredHeight: s.bare ? Math.max(2, 0.16 * s.u) : 0.3 * s.u
             value: (modelData.value - 20) / (modelData.hot + 10 - 20) * 100
-            color: Fmt.tempColor(modelData.value, s.look.accent, s.look.warn, s.look.hot, modelData.warn, modelData.hot)
+            color: Fmt.tempColor(modelData.value, s.look.accentSoft, s.look.warn, s.look.hot, modelData.warn, modelData.hot)
             track: s.look.track
         }
     }
@@ -184,7 +185,7 @@ StyleBase {
                     readonly property var status: Temps.status(s.sys.temps)
                     text: status.text
                     Layout.minimumWidth: implicitWidth
-                    color: ({ normal: s.look.accent, warm: s.look.warn, hot: s.look.hot })[status.level] || s.look.subtext
+                    color: ({ normal: s.look.subtext, warm: s.look.warn, hot: s.look.hot })[status.level] || s.look.subtext
                     font.family: s.mono; font.pixelSize: 0.72 * s.u
                 }
             }
@@ -203,7 +204,7 @@ StyleBase {
                 RowLayout {
                     spacing: 1 * s.u
                     Ring { Layout.preferredWidth: 7 * s.u; Layout.preferredHeight: 7 * s.u; value: s.sys.cpuUsage; color: s.look.accent; track: s.look.track; big: Fmt.pct(s.sys.cpuUsage); small: "load"; textColor: s.look.text; subColor: s.look.subtext; fontFamily: s.uiFont; thickness: width * (s.bare ? 0.03 : 0.07) }
-                    Big { value: Fmt.num(s.sys.cpuTemp); unit: "°C"; sub: "Tctl" + s.sys.temps.filter(t => t.name.startsWith("CPU die")).map(t => " · die " + Fmt.temp(t.value)).join(""); valueColor: Fmt.tempColor(s.sys.cpuTemp, s.look.text, s.look.warn, s.look.hot) }
+                    Big { value: Fmt.num(s.sys.cpuTemp); unit: "°C"; sub: "Tctl" + s.sys.temps.filter(t => t.name.startsWith("CPU die")).map(t => " · die " + Fmt.temp(t.value)).join(""); valueColor: Fmt.tempColor(s.sys.cpuTemp, s.look.subtext, s.look.warn, s.look.hot) }
                 }
                 Caption { pal: s.look; size: 0.6 * s.u; text: s.sys.cpuCount + " threads"; Layout.topMargin: 0.6 * s.u }
                 CoreBars { Layout.fillWidth: true; Layout.preferredHeight: 3 * s.u; values: s.sys.cores; color: s.look.accent; warn: s.look.warn; track: s.look.track }
@@ -224,7 +225,7 @@ StyleBase {
                 RowLayout {
                     spacing: (!!s.spot ? 0.8 : 1) * s.u
                     Ring { Layout.preferredWidth: (!!s.spot ? 5.5 : 7) * s.u; Layout.preferredHeight: Layout.preferredWidth; value: s.sys.gpuUsage; color: s.look.gpu; track: s.look.track; big: Fmt.pct(s.sys.gpuUsage); small: "load"; textColor: s.look.text; subColor: s.look.subtext; fontFamily: s.uiFont; thickness: width * (s.bare ? 0.03 : 0.07) }
-                    Big { value: Fmt.num(s.sys.gpuTemp); unit: "°C"; sub: (!!s.spot ? "jct " : "edge · jct ") + Fmt.temp(s.sys.gpuJunction); valueColor: Fmt.tempColor(s.sys.gpuTemp, s.look.text, s.look.warn, s.look.hot) }
+                    Big { value: Fmt.num(s.sys.gpuTemp); unit: "°C"; sub: (!!s.spot ? "jct " : "edge · jct ") + Fmt.temp(s.sys.gpuJunction); valueColor: Fmt.tempColor(s.sys.gpuTemp, s.look.subtext, s.look.warn, s.look.hot) }
                     Rectangle { visible: !!s.spot; Layout.preferredWidth: 1; Layout.preferredHeight: 4 * s.u; Layout.leftMargin: 0.2 * s.u; Layout.rightMargin: 0.2 * s.u; color: s.look.track }
                     Big { visible: !!s.spot; value: s.spot ? s.spot.value : ""; unit: s.spot ? s.spot.unit : ""; sub: s.spot ? s.spot.sub : ""; valueColor: s.look.accent }
                 }
@@ -402,7 +403,7 @@ StyleBase {
                                 model: s.sys.boardTemps
                                 delegate: Column {
                                     required property var modelData
-                                    readonly property color heat: Fmt.tempColor(modelData.value, s.look.accent, s.look.warn, s.look.hot, modelData.warn, modelData.hot)
+                                    readonly property color heat: Fmt.tempColor(modelData.value, s.look.accentSoft, s.look.warn, s.look.hot, modelData.warn, modelData.hot)
                                     height: parent.height
                                     spacing: 0.15 * s.u
                                     Rectangle {

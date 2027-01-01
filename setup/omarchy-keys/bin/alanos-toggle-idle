@@ -1,16 +1,19 @@
 #!/bin/bash
-# Keep the PC awake until toggled off (Super+Ctrl+I). Uses Plasma's own inhibition, so
-# the Power popup in the tray lists it while it's on.
+# Keep the PC awake until toggled off (Super+Ctrl+I): flips the same switch as Power in the tray,
+# through the Alan-OS menu, which runs inside Plasma where that switch lives.
+q=${XDG_DATA_HOME:-$HOME/.local/share}/alanos/bin/qt-dbus; [[ -x $q ]] || q=qdbus6
+# an older version kept a separate block of its own; let go of it
 pidf="${XDG_RUNTIME_DIR:-/tmp}/alanos-idle.pid"
-if [[ -f $pidf ]] && kill -0 "$(cat "$pidf")" 2>/dev/null; then
-  kill -- "-$(cat "$pidf")" 2>/dev/null || kill "$(cat "$pidf")"; rm -f "$pidf"
-  notify-send -a Alan-OS -i caffeine-cup-empty "Sleep allowed" "The PC can sleep and lock as normal."
-else
-  if command -v kde-inhibit >/dev/null; then
-    setsid kde-inhibit --power --screenSaver sleep infinity >/dev/null 2>&1 &
-  else
-    setsid systemd-inhibit --what=idle:sleep --who=Alan-OS --why="Stay awake" sleep infinity >/dev/null 2>&1 &
-  fi
-  echo $! > "$pidf"
-  notify-send -a Alan-OS -i caffeine-cup-full "Staying awake" "Sleep and screen lock are paused. Super+Ctrl+I to undo."
+if [[ -f $pidf ]]; then
+  p=$(cat "$pidf"); grep -qa inhibit "/proc/$p/cmdline" 2>/dev/null && { kill -- "-$p" 2>/dev/null || kill "$p"; }
+  rm -f "$pidf"
 fi
+out=$("$q" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript '
+var menus = []; panels().forEach(function (p) { menus = menus.concat(p.widgets("org.alanos.menu")); });
+if (menus.length) {
+  menus[0].currentConfigGroup = ["General"];
+  menus[0].writeConfig("stayAwakeRequest", "'"$(date +%s%N)"'");
+  menus[0].reloadConfig();
+  print("ok");
+}')
+[[ $out == *ok* ]] || notify-send -a Alan-OS "Stay awake" "The Alan-OS menu isn't on a panel. Use Power in the tray instead."
