@@ -50,6 +50,13 @@ function status(temps) {
     return { level: worstLevel === 2 ? "hot" : "warm", text: "● " + (t.kind === "board" && /^\d+$/.test(t.name) ? "board sensor " : "") + t.name + " " + (worstLevel === 2 ? "hot" : "warm") + " " + Math.round(t.value) + "°C" };
 }
 
+// Gigabyte boards report the CPU's temperature again as their third, unlabelled sensor, where the
+// board's lower limits would call a busy CPU hot. Only while it agrees with the CPU's own sensor:
+// on a board where it measures something else, it stays.
+function repeatsCpu(t, cpu) {
+    return t.key === "gigabyte_wmi/temp3" && !!cpu && Math.abs(t.value - cpu.value) <= 10;
+}
+
 // "temp <chip> <label> <millidegrees>" lines from sensors.sh, to
 // [{ key, kind, name, value (°C), warn, hot, disk ("nvme0n1", "sda"; "" if not a drive) }] in display order. Several sensors with one name
 // are numbered ("NVMe 1", "NVMe 2"); motherboard sensors are named by number when unlabelled.
@@ -68,10 +75,11 @@ function describe(lines) {
     found.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.rank - b.rank || a.seq - b.seq);
     const total = {}, seen = {};
     found.forEach(t => { total[t.kind + t.name] = (total[t.kind + t.name] || 0) + 1; });
+    const cpu = found.find(t => t.kind === "cpu" && t.rank === 0);
     return found.map(t => {
         const id = t.kind + t.name, n = seen[id] = (seen[id] || 0) + 1;
         const name = t.kind === "board" && !t.name ? String(n) : total[id] > 1 ? t.name + " " + n : t.name;
         const lim = limits(t.kind);
         return { key: t.key, kind: t.kind, name: name, value: t.value, warn: lim[0], hot: lim[1], disk: t.disk };
-    });
+    }).filter(t => !repeatsCpu(t, cpu));   // last, so the other board sensors keep their numbers
 }

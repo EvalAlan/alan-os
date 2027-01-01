@@ -28,10 +28,18 @@ QtObject {
     Component.onCompleted: {
         const t = Temps.describe(venus);
         eq("names in display order", t.map(x => x.name),
-           ["CPU", "CPU die", "GPU", "GPU hotspot", "VRAM", "NVMe", "Chipset", "Network", "1", "2", "3"]);
+           ["CPU", "CPU die", "GPU", "GPU hotspot", "VRAM", "NVMe", "Chipset", "Network", "1", "2"]);
         eq("degrees from millidegrees", t[0].value, 38.125);
         eq("acpitz left out", t.some(x => x.key.startsWith("acpitz")), false);
-        eq("board sensors marked", t.filter(x => x.kind === "board").length, 3);
+        eq("board sensors marked", t.filter(x => x.kind === "board").length, 2);
+        // a Gigabyte board's third sensor is the CPU again: no second reading, and no false "hot"
+        const board = (cpu, third) => Temps.describe((cpu ? ["temp k10temp Tctl " + cpu] : []).concat(["temp gigabyte_wmi temp2 28000", "temp gigabyte_wmi temp3 " + third, "temp gigabyte_wmi temp4 29000"]));
+        const names = list => list.filter(x => x.kind === "board").map(x => x.name);
+        eq("repeated CPU left out, numbers kept", names(board(81000, 80000)), ["1", "3"]);
+        eq("full load is the CPU's own warning", Temps.status(board(81000, 80000)).text, "● CPU warm 81°C");
+        eq("third sensor kept when it differs", names(board(40000, 72000)), ["1", "2", "3"]);
+        eq("and it still warns", Temps.status(board(40000, 72000)).text, "● board sensor 2 hot 72°C");
+        eq("third sensor kept without a CPU sensor", names(board(0, 40000)), ["1", "2", "3"]);
         eq("ssd limits", [t[5].warn, t[5].hot], [60, 70]);
         eq("cpu limits", [t[0].warn, t[0].hot], [75, 90]);
 
