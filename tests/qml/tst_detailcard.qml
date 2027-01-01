@@ -22,10 +22,10 @@ Item {
         // the caption to click in each style, what it opens, and the view it opens on
         function test_click_data() {
             const out = [], add = (style, rows) => rows.forEach(r => out.push({ tag: style + " " + r[0], style: style, caption: r[0], subject: r[1], view: r[2], graphs: r[3] }));
-            const shared = [["CPU", "cpu", "minutes", 2], ["GPU", "gpu", "minutes", 3], ["Memory", "memory", "apps", 2], ["Network", "network", "minutes", 2], ["Top processes", "cpu", "apps", 2]];
+            const shared = [["CPU", "cpu", "minutes", 3], ["GPU", "gpu", "minutes", 3], ["Memory", "memory", "apps", 2], ["Network", "network", "minutes", 2], ["Top processes", "cpu", "apps", 3]];
             const temps = [["Temperatures · °C", "temps", "minutes", 3]];
             add("InstrumentPanel", shared.concat(temps)); add("FloatingPanel", shared.concat(temps)); add("GlassColumn", shared.concat([["RAM", "memory", "apps", 2]]));
-            add("FloatingType", [["CPU", "cpu", "minutes", 2], ["GPU", "gpu", "minutes", 3], ["RAM", "memory", "apps", 2], ["NET", "network", "minutes", 2]]);
+            add("FloatingType", [["CPU", "cpu", "minutes", 3], ["GPU", "gpu", "minutes", 3], ["RAM", "memory", "apps", 2], ["NET", "network", "minutes", 2]]);
             return out;
         }
         function test_click(row) {
@@ -74,6 +74,13 @@ Item {
             s.openDetail("gpu", s); wait(30);
             compare(named(s.detailCard, "historyMessage").length, 1); compare(named(s.detailCard, "graph").length, 0);
             s.destroy(); data.longHistory = full;
+        }
+        function test_no_cpu_power() {
+            const watts = data.cpuPower; data.cpuPower = NaN;
+            const s = Qt.createComponent("../../widgets/org.alanos.sysdisplay/contents/ui/InstrumentPanel.qml").createObject(root, { sys: data, pal: pal, width: 1920, height: 1050 });
+            s.openDetail("cpu", s); wait(30);
+            compare(named(s.detailCard, "graph").length, 2, "no power graph without readings");
+            s.destroy(); data.cpuPower = watts;
         }
         function test_alike_sensors() {
             const got = LongHistory.sensors([{ key: "nvme/Composite", kind: "ssd", name: "NVMe 1", value: 40 }, { key: "nvme/Composite", kind: "ssd", name: "NVMe 2", value: 50 }, { key: "x", kind: "hdd", name: "HDD", value: NaN }]);

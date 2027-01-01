@@ -177,6 +177,7 @@ StyleBase {
                 }
                 Item { Layout.fillWidth: true }
                 Pair { Layout.minimumWidth: implicitWidth; label: "up"; value: Fmt.duration(s.sys.uptime) }
+                Pair { visible: s.totalWatts !== ""; Layout.minimumWidth: implicitWidth; label: "CPU+GPU"; value: s.totalWatts }
                 Pair { Layout.minimumWidth: implicitWidth; label: "load"; value: [s.sys.loadAverage, s.sys.loadAverage5, s.sys.loadAverage15].map(v => Fmt.num(v, 2)).join(" ") }
                 // procs and threads made room for the weather
                 Text {
@@ -198,7 +199,7 @@ StyleBase {
             ColumnLayout {
                 anchors { fill: parent; margins: 1.1 * s.u }
                 spacing: 0.6 * s.u
-                Head { title: "CPU"; detail: Fmt.num(s.sys.cpuFreqGHz, 1) + " GHz" }
+                Head { title: "CPU"; detail: Fmt.num(s.sys.cpuFreqGHz, 1) + " GHz" + s.cpuWatts }
                 RowLayout {
                     spacing: 1 * s.u
                     Ring { Layout.preferredWidth: 7 * s.u; Layout.preferredHeight: 7 * s.u; value: s.sys.cpuUsage; color: s.look.accent; track: s.look.track; big: Fmt.pct(s.sys.cpuUsage); small: "load"; textColor: s.look.text; subColor: s.look.subtext; fontFamily: s.uiFont; thickness: width * (s.bare ? 0.03 : 0.07) }

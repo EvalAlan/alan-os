@@ -206,6 +206,10 @@ It follows light and dark mode and costs well under 1% of a CPU core.
 NVMe drives report their temperature on their own; for SATA SSDs and hard drives, run
 `setup/drive-temps.sh` once (it loads the kernel's `drivetemp` module, now and at boot).
 
+For the CPU's power use, and a `CPU+GPU` total, run `setup/cpu-power.sh` once (`undo` reverses it).
+The kernel keeps that reading for root; the script lets administrator accounts read it too. The total
+is measured, and covers only those two parts: nothing reports what the rest of the PC draws.
+
 While a game (a Steam game, windowed or not, or any full-screen window) is drawing, every style also shows its frame rate, with
 nothing to set up in the game. KWin counts the frames that reach the screen, so the number tops
 out at the monitor's refresh rate.

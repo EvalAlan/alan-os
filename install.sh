@@ -134,5 +134,7 @@ echo "Alan-OS applied. Fonts and shortcuts fully take effect at next login."
 echo "Optional: setup/sysdisplay.sh puts a live system display on your right monitor."
 [[ -e /etc/modules-load.d/alanos-drivetemp.conf ]] ||
   echo "Optional: setup/drive-temps.sh lets the System Display show SATA drive temperatures."
+[[ -e /etc/udev/rules.d/49-alanos-cpu-power.rules ]] ||
+  echo "Optional: setup/cpu-power.sh lets the System Display show the CPU's power use."
 [[ -f $ALANOS_STATE/login-dm ]] ||
   echo "Optional: setup/login.sh switches the login screen to Plasma Login Manager in Alan-OS colours."

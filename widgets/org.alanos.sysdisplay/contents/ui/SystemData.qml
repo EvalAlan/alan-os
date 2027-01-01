@@ -10,6 +10,7 @@ import "Ai.js" as Ai
 import "Processes.js" as Processes
 import "DiskUse.js" as DiskUse
 import "LongHistory.js" as LongHistory
+import "Power.js" as Power
 
 // Every number the system display shows, shared by all three styles so switching style keeps
 // the history. Unknown values are NaN (shown as "—").
@@ -32,6 +33,9 @@ Item {
     readonly property real cpuFreqGHz: val(cpuFreqS) / 1000
     property int cpuCount: 0            // threads, from nproc (ksystemstats' cpuCount counts packages)
     property real cpuTemp: NaN          // from k10temp (ksystemstats reports 0 on this CPU)
+    property real cpuPower: NaN         // W, over the last 2 s; NaN until setup/cpu-power.sh has run
+    property var cpuEnergy: null        // the last energy counter reading (Power.js)
+    readonly property real totalPower: cpuPower + gpuPower      // CPU and GPU only: nothing measures the rest
     property real loadAverage: NaN      // 1 minute
     property real loadAverage5: NaN
     property real loadAverage15: NaN
@@ -187,7 +191,7 @@ Item {
         onTriggered: {
             const known = t => t > 0 ? t : NaN;
             if (LongHistory.feed(data.longHistory, Object.assign(LongHistory.sensors(data.temps), {
-                cpu: data.cpuUsage, cpuTemp: known(data.cpuTemp), gpu: data.gpuUsage, gpuTemp: known(data.gpuJunction), gpuPower: data.gpuPower,
+                cpu: data.cpuUsage, cpuTemp: known(data.cpuTemp), cpuPower: data.cpuPower, gpu: data.gpuUsage, gpuTemp: known(data.gpuJunction), gpuPower: data.gpuPower,
                 memory: data.memPercent, swap: data.swapTotal > 0 ? data.swapUsed / data.swapTotal * 100 : NaN,
                 down: data.netDown, up: data.netUp
             }), Date.now() / 1000)) data.longTick++;
@@ -421,6 +425,10 @@ Item {
         temps = Temps.describe(lines);
         const tctl = temps.find(t => t.key === "k10temp/Tctl" || t.key === "zenpower/Tctl");
         cpuTemp = tctl ? tctl.value : NaN;
+        const energy = fields.energy ? { uj: pick("energy", 0), max: pick("energy", 1), at: pick("energy", 2) } : null;
+        const watts = Power.watts(cpuEnergy, energy);
+        if (!energy || isFinite(watts)) cpuPower = watts;      // two readings that can't be compared keep the last value
+        cpuEnergy = energy;
         gpuFanPercent = pick("gpu", 0, 100 / 255);
         gpuPowerCap = pick("gpu", 1, 1e-6);
         gpuMemClockGHz = pick("gpu", 2, 1e-3);

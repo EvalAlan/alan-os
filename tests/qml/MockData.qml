@@ -10,6 +10,8 @@ QtObject {
     property real cpuUsage: busy ? 47 : 2
     property real cpuFreqGHz: busy ? 5.1 : 4.3
     property real cpuTemp: busy ? 78 : 40
+    property real cpuPower: busy ? 82 : 31
+    readonly property real totalPower: cpuPower + gpuPower
     property real loadAverage: busy ? 6.1 : 0.5
     property real loadAverage5: 0.64
     property real loadAverage15: 0.46
@@ -107,7 +109,7 @@ QtObject {
     property int longTick: 1
     property var longHistory: {
         const h = LongHistory.create(), now = Date.now() / 1000, wave = (i, base, amp, k) => Math.max(0, base + amp * Math.sin(i / k) + amp * 0.5 * Math.sin(i / k * 3.7));
-        for (let i = 0; i < 720; i++) LongHistory.feed(h, Object.assign(LongHistory.sensors(temps.map((t, k) => ({ kind: t.kind, name: t.name, value: t.value + 4 * Math.sin(i / (20 + k * 3)) }))), { cpu: wave(i, 30, 15, 40), cpuTemp: wave(i, 60, 10, 45), gpu: wave(i, 60, 25, 70), gpuTemp: wave(i, 70, 10, 75), gpuPower: wave(i, 170, 70, 70),
+        for (let i = 0; i < 720; i++) LongHistory.feed(h, Object.assign(LongHistory.sensors(temps.map((t, k) => ({ kind: t.kind, name: t.name, value: t.value + 4 * Math.sin(i / (20 + k * 3)) }))), { cpu: wave(i, 30, 15, 40), cpuTemp: wave(i, 60, 10, 45), cpuPower: wave(i, 60, 20, 50), gpu: wave(i, 60, 25, 70), gpuTemp: wave(i, 70, 10, 75), gpuPower: wave(i, 170, 70, 70),
             memory: wave(i, 50, 5, 90), swap: 2, down: wave(i, 2e6, 1.8e6, 30), up: wave(i, 2e5, 1.5e5, 25) }), now - 7200 + i * 10);
         return h;
     }

@@ -25,7 +25,8 @@ PopCard {
         if (!sys) return [];
         const pct = v => Fmt.pct(v), deg = v => Fmt.temp(v), a = pal.accent, w = pal.warn;
         return ({
-            cpu: [{ title: "Load", key: "cpu", color: a, max: 100, text: pct }, { title: "Temperature", key: "cpuTemp", color: w, max: 100, text: deg }],
+            cpu: [{ title: "Load", key: "cpu", color: a, max: 100, text: pct }, { title: "Temperature", key: "cpuTemp", color: w, max: 100, text: deg }]
+                .concat(isFinite(sys.cpuPower) ? [{ title: "Power", key: "cpuPower", color: pal.gpu, max: 0, least: 50, text: v => Fmt.num(v) + " W" }] : []),
             gpu: [{ title: "Load", key: "gpu", color: pal.gpu, max: 100, text: pct }, { title: "Hotspot temperature", key: "gpuTemp", color: w, max: 110, text: deg },
                   { title: "Power", key: "gpuPower", color: a, max: sys.gpuPowerCap > 0 ? sys.gpuPowerCap : 0, text: v => Fmt.num(v) + " W" }],
             memory: [{ title: "In use", key: "memory", color: pal.ram, max: 100, text: pct }, { title: "Swap", key: "swap", color: w, max: 100, text: pct }],

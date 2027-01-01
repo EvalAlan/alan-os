@@ -130,13 +130,13 @@ StyleBase {
                 Layout.topMargin: 0.4 * s.u
                 Layout.bottomMargin: 2.2 * s.u
                 size: 0.55 * s.u; color: s.inkSoft; font.letterSpacing: 0.25 * s.u
-                text: [s.sys.hostname, s.sys.osName, "up " + Fmt.duration(s.sys.uptime)].filter(x => x).join(" · ")
+                text: [s.sys.hostname, s.sys.osName, "up " + Fmt.duration(s.sys.uptime), s.totalWatts ? "CPU+GPU " + s.totalWatts : ""].filter(x => x).join(" · ")
             }
             Line {
                 id: cpuLine
                 Clickable { onTapped: s.openDetail("cpu", cpuLine) }
                 label: "CPU"; value: Fmt.num(s.sys.cpuUsage); unit: "%"
-                sub: Fmt.num(s.sys.cpuFreqGHz, 1) + " GHz · " + Fmt.temp(s.sys.cpuTemp)
+                sub: Fmt.num(s.sys.cpuFreqGHz, 1) + " GHz" + s.cpuWatts + " · " + Fmt.temp(s.sys.cpuTemp)
                 history: s.sys.cpuHistory; color: s.pal.accent
             }
             Line {

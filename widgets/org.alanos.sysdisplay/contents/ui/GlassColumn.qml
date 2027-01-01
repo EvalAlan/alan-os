@@ -36,8 +36,9 @@ StyleBase {
                         color: s.pal.text; font.pixelSize: 2.3 * s.u; font.weight: Font.ExtraLight; font.family: s.uiFont
                         text: s.time
                     }
-                    // trails off if it must: at full width it would push every row past the card's padding
-                    Caption { Layout.fillWidth: true; elide: Text.ElideRight; pal: s.pal; size: 0.55 * s.u; text: [s.sys.hostname, s.sys.osName, "up " + Fmt.duration(s.sys.uptime)].filter(x => x).join(" · ") }
+                    // with a power total, that takes the names' place (there isn't room for both).
+                    // Trails off if it must: at full width it would push every row past the card's padding
+                    Caption { Layout.fillWidth: true; elide: Text.ElideRight; pal: s.pal; size: 0.55 * s.u; text: (s.totalWatts ? ["CPU+GPU " + s.totalWatts] : [s.sys.hostname, s.sys.osName]).concat("up " + Fmt.duration(s.sys.uptime)).filter(x => x).join(" · ") }
                 }
                 // the weather beside the clock (from the tray weather widget's station): it uses the
                 // row's empty right side, so the column keeps room for the top processes
@@ -80,7 +81,7 @@ StyleBase {
             Section {
                 id: cpuSection; clickable: true; onTapped: s.openDetail("cpu", cpuSection)
                 title: "CPU"; pal: s.pal; u: s.u; mono: s.mono
-                detail: Fmt.num(s.sys.cpuFreqGHz, 1) + " GHz · "
+                detail: Fmt.num(s.sys.cpuFreqGHz, 1) + " GHz" + s.cpuWatts + " · "
                 rightTemp: s.sys.cpuTemp
                 CoreBars { Layout.fillWidth: true; Layout.preferredHeight: 2.3 * s.u; values: s.sys.cores; color: s.pal.accent; warn: s.pal.warn; track: s.pal.track }
                 HistoryGraph { Layout.fillWidth: true; Layout.preferredHeight: 1.8 * s.u; gridLines: 1; gridColor: s.pal.track; values: s.sys.cpuHistory; color: s.pal.accent }

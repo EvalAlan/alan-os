@@ -1,6 +1,7 @@
 import QtQuick
 import org.kde.kirigami as Kirigami
 import "Ai.js" as Ai
+import "Fmt.js" as Fmt
 
 // What every style gets from main.qml, plus the shared size unit: u = 1% of the width,
 // the same unit as the mockups (1cqw).
@@ -94,6 +95,11 @@ Item {
 
     // a game's frame rate or, with no game, the local AI model's speed: shown with the GPU (Ai.js)
     readonly property var spot: Ai.spotlight(sys)
+
+    // the CPU's power, to follow its clock speed (" · 62 W"), and the CPU and GPU together ("110 W");
+    // both empty until setup/cpu-power.sh has made the CPU's reading available
+    readonly property string cpuWatts: sys && isFinite(sys.cpuPower) ? " · " + Fmt.num(sys.cpuPower) + " W" : ""
+    readonly property string totalWatts: sys && isFinite(sys.totalPower) ? Fmt.num(sys.totalPower) + " W" : ""
 
     // the time in the user's short format, without seconds ("3:34 PM" or "15:34")
     property string time: ""

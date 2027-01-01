@@ -4,6 +4,8 @@
 #   temp <chip> <label> <millidegrees C> [<disk>]    every hwmon temperature (spaces in labels
 #     become _); a drive's also names its disk (nvme0n1, sda), and a SATA drive's label is ssd or hdd
 #   gpu <fan pwm 0-255> <power cap µW> <memory clock MHz>    first AMD GPU; "-" if unknown
+#   energy <µJ used so far> <µJ where it starts over> <uptime, s>    the CPU (its first package),
+#     once setup/cpu-power.sh lets us read it
 #   load <1 min> <5 min> <15 min> <threads>
 #   procs <count>
 #   mem <available kB> <cached kB>
@@ -36,6 +38,13 @@ for h in /sys/class/hwmon/hwmon*; do
     mclk=$(sed -n 's/^[0-9]*: *\([0-9]*\)[Mm][Hh]z *\*.*/\1/p' "$h/device/pp_dpm_mclk" 2>/dev/null)
     echo "gpu $pwm $cap ${mclk:--}"
   fi
+done
+for p in "${ALANOS_POWERCAP:-/sys/class/powercap}"/intel-rapl:?; do
+  case $(cat "$p/name" 2>/dev/null) in package-*) ;; *) continue ;; esac
+  if e=$(cat "$p/energy_uj" 2>/dev/null) && max=$(cat "$p/max_energy_range_uj" 2>/dev/null) && read -r up _ < /proc/uptime; then
+    echo "energy $e $max $up"
+  fi
+  break
 done
 read -r l1 l5 l15 tasks _ < /proc/loadavg
 echo "load $l1 $l5 $l15 ${tasks#*/}"
